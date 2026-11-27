@@ -6,7 +6,7 @@ such as the **Kettler AquaRower 700** (the same FluidRower-family FTMS console).
 
 - App name: **coxswain-ng**
 - Application ID: **com.shahram7.coxswain**
-- Version: **9.0.1** (`versionCode 901`)
+- Version: **9.0.2** (`versionCode 902`)
 - Minimum Android: **8.0** (API 26)
 - Target Android: **16** (API 36)
 

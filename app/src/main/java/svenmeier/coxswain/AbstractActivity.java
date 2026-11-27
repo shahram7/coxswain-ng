@@ -19,15 +19,24 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import androidx.annotation.LayoutRes;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewParent;
 
 import propoid.util.content.Preference;
 
@@ -59,6 +68,9 @@ public class AbstractActivity extends AppCompatActivity {
 
         super.onCreate(savedInstanceState);
 
+        // Android 15+ enforces edge-to-edge; handle the insets ourselves.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
     }
 
@@ -76,6 +88,62 @@ public class AbstractActivity extends AppCompatActivity {
                 actionBar.setHomeButtonEnabled(true);
             }
         }
+
+        applyWindowInsets();
+    }
+
+    /**
+     * Keep the toolbar below the status bar and the content above the
+     * navigation bar. Android 15/16 enforce edge-to-edge, so without this the
+     * overflow menu can end up behind the status bar.
+     */
+    private void applyWindowInsets() {
+        final View root = findViewById(android.R.id.content);
+        final View toolbar = findViewById(R.id.toolbar);
+
+        if (root != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+                Insets bars = windowInsets.getInsets(
+                        WindowInsetsCompat.Type.systemBars()
+                                | WindowInsetsCompat.Type.displayCutout());
+
+                int top = (toolbar == null) ? bars.top : 0;
+                view.setPadding(bars.left, top, bars.right, bars.bottom);
+
+                return windowInsets;
+            });
+        }
+
+        if (toolbar != null) {
+            int primary = ContextCompat.getColor(this, R.color.primary);
+            toolbar.setBackgroundColor(primary);
+
+            ViewParent parent = toolbar.getParent();
+            if (parent instanceof View) {
+                ((View) parent).setBackgroundColor(primary);
+            }
+
+            ViewCompat.setOnApplyWindowInsetsListener(toolbar, (view, windowInsets) -> {
+                Insets bars = windowInsets.getInsets(
+                        WindowInsetsCompat.Type.statusBars()
+                                | WindowInsetsCompat.Type.displayCutout());
+
+                view.setPadding(view.getPaddingLeft(), bars.top,
+                        view.getPaddingRight(), view.getPaddingBottom());
+
+                return windowInsets;
+            });
+        }
+
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+
+        // The toolbar/status bar area is blue, so use light icons there.
+        controller.setAppearanceLightStatusBars(false);
+
+        boolean dark = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        controller.setAppearanceLightNavigationBars(!dark);
     }
 
     @Override

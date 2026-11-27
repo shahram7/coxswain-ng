@@ -1,3 +1,7 @@
+9.0.2
+ - fixed toolbar being drawn behind the status bar on Android 15+ (edge-to-edge)
+ - toolbar overflow menu is now reachable again
+
 9.0.1
  - fixed coexistence with the original Coxswain app (unique content provider authority)
  - the original svenmeier.coxswain app can stay installed
