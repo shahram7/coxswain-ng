@@ -1,3 +1,6 @@
+9.0.4
+ - added a privacy policy link in Settings
+
 9.0.3
  - workout screen is now truly fullscreen (status/navigation bars hidden)
  - camera cutout is respected in fullscreen

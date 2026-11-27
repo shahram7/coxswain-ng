@@ -91,6 +91,16 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return true;
             }
         });
+
+        Preference privacy = findPreference(getString(R.string.preference_privacy));
+        privacy.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+            @Override
+            public boolean onPreferenceClick(Preference preference) {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        android.net.Uri.parse(getString(R.string.privacy_url))));
+                return true;
+            }
+        });
     }
 
     public static final String LOG_FILE = "coxswain.log";

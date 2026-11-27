@@ -376,5 +376,11 @@
 
     <string name="preference_snapshots_show_rests" translatable="false">preference_snapshots_show_rests</string>
 
-    <string name="help_url" translatable="false">https://github.com/shahram7/coxswain</string>
+    <string name="help_url" translatable="false">https://github.com/shahram7/coxswain-ng</string>
+    <string name="privacy_url" translatable="false">https://shahram7.github.io/coxswain-ng/privacy.html</string>
+
+    <string name="preference_about_title">About</string>
+    <string name="preference_privacy" translatable="false">preference_privacy</string>
+    <string name="preference_privacy_title">Privacy policy</string>
+    <string name="preference_privacy_summary">How coxswain-ng handles your data</string>
 </resources>

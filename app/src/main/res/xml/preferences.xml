@@ -266,4 +266,14 @@
             android:summary="@string/preference_devices_summary"
             />
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/preference_about_title"
+        >
+        <Preference
+            android:key="@string/preference_privacy"
+            android:title="@string/preference_privacy_title"
+            android:summary="@string/preference_privacy_summary"
+            />
+    </PreferenceCategory>
 </PreferenceScreen>
