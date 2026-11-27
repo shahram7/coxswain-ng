@@ -194,7 +194,7 @@
         <!-- needed for API 24+ for content observers registered by Propoid -->
         <provider
             android:name=".GymContentProvider"
-            android:authorities="svenmeier.coxswain.gym"
+            android:authorities="${applicationId}.gym"
             android:enabled="true"
             android:exported="false"/>
 

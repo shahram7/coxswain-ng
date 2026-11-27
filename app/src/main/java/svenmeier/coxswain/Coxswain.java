@@ -13,6 +13,8 @@ import androidx.preference.PreferenceManager;
 
 import java.io.File;
 
+import propoid.db.Authority;
+
 /**
  */
 public class Coxswain extends Application {
@@ -55,6 +57,10 @@ public class Coxswain extends Application {
 	@Override
 	public void onCreate() {
 		super.onCreate();
+
+		// Allow this fork to coexist with the original Coxswain app: the
+		// provider authority must be unique per application id.
+		Authority.set(getPackageName() + ".gym");
 
 		PreferenceManager.setDefaultValues(this, R.xml.preferences, true);
 

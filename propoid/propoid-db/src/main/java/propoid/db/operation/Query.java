@@ -544,7 +544,6 @@ public class Query extends Operation {
 	}
 
 	public static Uri getUri(Class<? extends Propoid> type) {
-		String packageName = type.getPackage().getName();
-		return Uri.parse(String.format("propoid://%s/%s", packageName, type.getSimpleName()));
+		return Uri.parse(String.format("propoid://%s/%s", propoid.db.Authority.get(type), type.getName()));
 	}
 }

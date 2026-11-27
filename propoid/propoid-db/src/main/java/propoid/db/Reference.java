@@ -70,8 +70,7 @@ public class Reference<P extends Propoid> {
 
 	public String toString()
 	{
-		String packageName = type.getPackage().getName();
-		return String.format("propoid://%s/%s/%s", packageName, type.getSimpleName(), id);
+		return String.format("propoid://%s/%s/%s", Authority.get(type), type.getName(), id);
 	}
 
 	/**
@@ -88,8 +87,13 @@ public class Reference<P extends Propoid> {
 			Matcher matcher = Pattern.compile("propoid://(.*)/(.*)/(.*)").matcher(
 					string);
 			if (matcher.matches()) {
-				Class<P> type = (Class<P>) Class.forName(matcher.group(1) + "." +
-						 matcher.group(2));
+				String typeName = matcher.group(2);
+				if (typeName.indexOf('.') < 0) {
+					// old format: authority was the package name
+					typeName = matcher.group(1) + "." + typeName;
+				}
+
+				Class<P> type = (Class<P>) Class.forName(typeName);
 				long id = Long.parseLong(matcher.group(3));
 
 				return new Reference<P>(type, id);

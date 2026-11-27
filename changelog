@@ -1,3 +1,7 @@
+9.0.1
+ - fixed coexistence with the original Coxswain app (unique content provider authority)
+ - the original svenmeier.coxswain app can stay installed
+
 9.0.0
  - Android 13/14/15/16 compatibility (permissions, foreground service, storage, broadcasts)
  - signed release APK with a stable application id (com.shahram7.coxswain)

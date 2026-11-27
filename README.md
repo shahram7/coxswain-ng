@@ -6,9 +6,12 @@ such as the **Kettler AquaRower 700** (the same FluidRower-family FTMS console).
 
 - App name: **coxswain-ng**
 - Application ID: **com.shahram7.coxswain**
-- Version: **9.0.0** (`versionCode 900`)
+- Version: **9.0.1** (`versionCode 901`)
 - Minimum Android: **8.0** (API 26)
 - Target Android: **16** (API 36)
+
+The fork uses a unique content-provider authority (`com.shahram7.coxswain.gym`), so it can be installed
+alongside the original `svenmeier.coxswain` app without uninstalling it.
 
 ## What is different from Coxswain 8.8
 
