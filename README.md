@@ -6,7 +6,7 @@ such as the **Kettler AquaRower 700** (the same FluidRower-family FTMS console).
 
 - App name: **coxswain-ng**
 - Application ID: **com.shahram7.coxswain**
-- Version: **9.0.7** (`versionCode 907`)
+- Version: **9.0.8** (`versionCode 908`)
 - Minimum Android: **8.0** (API 26)
 - Target Android: **16** (API 36)
 
@@ -89,15 +89,17 @@ module/board revision. The app-side compatibility does not require a firmware up
 ## Migrating from the original Coxswain
 
 The original app stores its database in public storage as `/sdcard/coxswain/gym`.
-To migrate all workouts, graphs, programs and segments (recommended over TCX import):
+The recommended migration keeps workouts, graphs, programs and segments intact:
 
-1. Place the old `gym` file at:
-   `Android/data/com.shahram7.coxswain/files/coxswain/import-old-gym`
-2. Start coxswain-ng once.
-3. The app copies the database into its internal storage, removes the import file,
-   and opens the old history.
+1. Open **Settings → Data → Import old Coxswain database**.
+2. Select the file named `gym` from `/sdcard/coxswain/`.
+3. Confirm. The app replaces its database with the old one and reloads.
 
-This is a one-time import. The old app and its database remain untouched.
+For automated/scripted migrations, the app also imports a file placed at
+`Android/data/com.shahram7.coxswain/files/coxswain/import-old-gym` on startup.
+
+The old app and its database remain untouched. The previous coxswain-ng database
+is kept as `gym.pre-import` next to the live database.
 
 ## Trace / diagnostics
 

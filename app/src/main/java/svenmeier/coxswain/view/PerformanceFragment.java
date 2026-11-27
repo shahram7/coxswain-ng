@@ -26,6 +26,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -53,6 +54,8 @@ import propoid.util.content.Preference;
 import svenmeier.coxswain.Gym;
 import svenmeier.coxswain.R;
 import svenmeier.coxswain.gym.Workout;
+import svenmeier.coxswain.rower.Distance;
+import svenmeier.coxswain.rower.Energy;
 import svenmeier.coxswain.util.ChartUtils;
 
 public class PerformanceFragment extends Fragment implements Gym.Listener {
@@ -74,6 +77,8 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
     private PerformanceLookup lookup;
 
     private RecyclerView chartsView;
+
+    private TextView summaryView;
 
     private ChartsAdapter adapter;
 
@@ -108,7 +113,60 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
             pendings.clear();
             performances.clear();
             adapter.notifyDataSetChanged();
+            updateSummary();
         }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        updateSummary();
+    }
+
+    @Override
+    public void setUserVisibleHint(boolean isVisibleToUser) {
+        super.setUserVisibleHint(isVisibleToUser);
+
+        if (isVisibleToUser) {
+            updateSummary();
+        }
+    }
+
+    private void updateSummary() {
+        if (summaryView == null || gym == null) {
+            return;
+        }
+
+        int count = 0;
+        int duration = 0;
+        int distance = 0;
+        int strokes = 0;
+        int energy = 0;
+
+        List<Workout> workouts = gym.getWorkouts().list();
+        try {
+            for (Workout workout : workouts) {
+                if (!Boolean.TRUE.equals(workout.evaluate.get())) {
+                    continue;
+                }
+
+                count++;
+                duration += workout.duration.get();
+                distance += workout.distance.get();
+                strokes += workout.strokes.get();
+                energy += workout.energy.get();
+            }
+        } finally {
+            workouts.clear();
+        }
+
+        summaryView.setText(getString(R.string.performance_summary,
+                count,
+                Distance.m(getContext(), distance).formatted(),
+                formatSeconds(duration),
+                String.format(getString(R.string.strokes_count), strokes),
+                Energy.kcal(getContext(), energy).formatted()));
     }
 
     @Override
@@ -140,10 +198,14 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View root = inflater.inflate(R.layout.layout_performance, container, false);
 
+        summaryView = root.findViewById(R.id.performance_summary);
+
         chartsView = root.findViewById(R.id.charts);
         chartsView.setLayoutManager(new LinearLayoutManager(getContext()));
         chartsView.setHasFixedSize(true);
         chartsView.setAdapter(adapter = new ChartsAdapter());
+
+        updateSummary();
 
         return root;
     }

@@ -190,7 +190,13 @@
             android:key="@string/preference_compact"
             android:title="@string/preference_compact_title"
             android:summary="@string/preference_compact_summary"
-            android:defaultValue="180"
+            android:defaultValue="3650"
+        />
+
+        <Preference
+            android:key="@string/preference_import_old"
+            android:title="@string/preference_import_old_title"
+            android:summary="@string/preference_import_old_summary"
         />
 
         <CheckBoxPreference

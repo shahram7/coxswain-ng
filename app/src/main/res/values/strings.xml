@@ -95,6 +95,7 @@
     <string name="programs">Program</string>
     <string name="workouts">Workout</string>
     <string name="performance">Performance</string>
+    <string name="performance_summary">%1$d workouts\n%2$s · %3$s\n%4$s · %5$s</string>
 
     <string name="program_name_new">New program</string>
     <string name="program_name_segments">Segments</string>
@@ -311,6 +312,16 @@
     <string name="preference_compact" translatable="false">preference_compact</string>
     <string name="preference_compact_title">Compact workouts</string>
     <string name="preference_compact_summary">Compact workouts after %s days</string>
+
+    <string name="preference_import_old" translatable="false">preference_import_old</string>
+    <string name="preference_import_old_title">Import old Coxswain database</string>
+    <string name="preference_import_old_summary">Import workouts, graphs and programs from the original Coxswain app</string>
+    <string name="import_old_title">Import old database?</string>
+    <string name="import_old_message">This replaces the current coxswain-ng workout data with the database from the original Coxswain app.\n\nSelect the file named gym from the folder /sdcard/coxswain/.</string>
+    <string name="import_old_choose">Choose file</string>
+    <string name="import_old_finished">Old Coxswain database imported</string>
+    <string name="import_old_failed">Import failed. Is the selected file an old Coxswain gym database?</string>
+    <string name="import_old_active_workout">Finish the current workout before importing</string>
 
     <string name="preference_export_auto" translatable="false">preference_integration_export_auto</string>
     <string name="preference_export_last" translatable="false">preference_integration_export_last</string>

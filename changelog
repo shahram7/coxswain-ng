@@ -1,3 +1,8 @@
+9.0.8
+ - added Settings → Data → "Import old Coxswain database" with a file picker
+ - added all-time totals to the Performance tab
+ - keep graphs for 10 years by default (old 180-day compaction deleted them)
+
 9.0.7
  - one-time import of the original Coxswain database (workouts, graphs, programs)
 

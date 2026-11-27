@@ -16,7 +16,11 @@
 package svenmeier.coxswain.view;
 
 import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
@@ -27,7 +31,10 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -41,6 +48,8 @@ import svenmeier.coxswain.rower.FileTrace;
 import svenmeier.coxswain.view.preference.ResultPreference;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
+
+    private static final int REQUEST_IMPORT_DATABASE = 45;
 
     private Map<ResultPreference, Integer> requestCodes = new HashMap<>();
 
@@ -101,6 +110,64 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return true;
             }
         });
+
+        Preference importOld = findPreference(getString(R.string.preference_import_old));
+        importOld.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+            @Override
+            public boolean onPreferenceClick(Preference preference) {
+                new AlertDialog.Builder(getActivity())
+                        .setTitle(R.string.import_old_title)
+                        .setMessage(R.string.import_old_message)
+                        .setPositiveButton(R.string.import_old_choose, new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                chooseOldDatabase();
+                            }
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+                return true;
+            }
+        });
+    }
+
+    private void chooseOldDatabase() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQUEST_IMPORT_DATABASE);
+    }
+
+    private void importOldDatabase(Uri uri) {
+        if (Gym.instance(getContext()).current != null) {
+            Toast.makeText(getContext(), R.string.import_old_active_workout, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        File temp = new File(getContext().getCacheDir(), "import-old-gym");
+        try {
+            InputStream input = getContext().getContentResolver().openInputStream(uri);
+            OutputStream output = new FileOutputStream(temp);
+            try {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) > 0) {
+                    output.write(buffer, 0, read);
+                }
+            } finally {
+                input.close();
+                output.close();
+            }
+
+            Gym.instance(getContext()).importDatabase(temp);
+
+            Toast.makeText(getContext(), R.string.import_old_finished, Toast.LENGTH_LONG).show();
+        } catch (Exception ex) {
+            Log.e(Coxswain.TAG, "import old database failed", ex);
+            Toast.makeText(getContext(), R.string.import_old_failed, Toast.LENGTH_LONG).show();
+        } finally {
+            temp.delete();
+        }
     }
 
     public static final String LOG_FILE = "coxswain.log";
@@ -171,6 +238,13 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent intent) {
+        if (requestCode == REQUEST_IMPORT_DATABASE) {
+            if (resultCode == Activity.RESULT_OK && intent != null && intent.getData() != null) {
+                importOldDatabase(intent.getData());
+            }
+            return;
+        }
+
         if (resultCode != 0) {
             for (Map.Entry<ResultPreference, Integer> entry : requestCodes.entrySet()) {
                 if (entry.getValue() == requestCode) {

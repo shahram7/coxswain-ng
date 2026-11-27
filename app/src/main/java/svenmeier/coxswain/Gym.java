@@ -18,12 +18,22 @@ package svenmeier.coxswain;
 import android.content.Context;
 import android.location.Location;
 import android.location.LocationManager;
+import android.net.Uri;
 import androidx.annotation.UiThread;
 import android.util.Log;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+
+import propoid.core.Propoid;
+import propoid.db.Authority;
 
 import propoid.core.Propoid;
 import propoid.db.LookupException;
@@ -154,7 +164,9 @@ public class Gym {
      * @param count maximum count of workouts to compact
      */
     public void compact(int count) {
-        int days = Preference.getInt(context, R.string.preference_compact).fallback(180).get();
+        // Keep graphs for a long time; the old app's 180-day default silently
+        // deleted the detailed data of older workouts.
+        int days = Preference.getInt(context, R.string.preference_compact).fallback(3650).get();
         Calendar calendar = Calendar.getInstance();
         calendar.add(Calendar.DATE, -days);
         Workout workout = new Workout();
@@ -169,6 +181,97 @@ public class Gym {
         }
 
         repository.vacuum();
+    }
+
+    /**
+     * Replace the current database with a database exported by the original
+     * Coxswain app.
+     *
+     * <p>The caller is responsible for making sure no workout is currently
+     * running. The previous database is kept as {@code gym.pre-import} next to
+     * the live database.</p>
+     */
+    @UiThread
+    public void importDatabase(File source) throws IOException {
+        if (current != null) {
+            throw new IllegalStateException("finish the current workout first");
+        }
+
+        byte[] header = new byte[16];
+        InputStream check = new FileInputStream(source);
+        try {
+            if (check.read(header) != 16
+                    || !"SQLite format 3\u0000".equals(new String(header, "US-ASCII"))) {
+                throw new IOException("not a Coxswain SQLite database");
+            }
+        } finally {
+            check.close();
+        }
+
+        File target = context.getDatabasePath("gym");
+        File parent = target.getParentFile();
+        if (parent != null) {
+            parent.mkdirs();
+        }
+
+        File backup = new File(target.getPath() + ".pre-import");
+        if (target.isFile()) {
+            copy(target, backup);
+        }
+
+        repository.close();
+        try {
+            deleteDatabaseFiles(target);
+            copy(source, target);
+        } catch (IOException ex) {
+            // restore the previous database so the app stays usable
+            deleteDatabaseFiles(target);
+            if (backup.isFile()) {
+                copy(backup, target);
+            }
+            throw ex;
+        } finally {
+            repository.open();
+
+            this.program = null;
+            this.pace = null;
+            this.measurement = new Measurement();
+            this.current = null;
+            this.progress = null;
+
+            fireChanged(null);
+            notifyChanged(Workout.class);
+            notifyChanged(Program.class);
+        }
+    }
+
+    private void deleteDatabaseFiles(File target) {
+        for (String suffix : new String[]{"", "-journal", "-wal", "-shm"}) {
+            File file = new File(target.getPath() + suffix);
+            if (file.exists() && !file.delete()) {
+                Log.w(Coxswain.TAG, "cannot delete " + file);
+            }
+        }
+    }
+
+    private void copy(File source, File target) throws IOException {
+        InputStream input = new FileInputStream(source);
+        OutputStream output = new FileOutputStream(target);
+        try {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) > 0) {
+                output.write(buffer, 0, read);
+            }
+        } finally {
+            input.close();
+            output.close();
+        }
+    }
+
+    private void notifyChanged(Class<? extends Propoid> type) {
+        Uri uri = Uri.parse("propoid://" + Authority.get(type) + "/" + type.getName());
+        context.getContentResolver().notifyChange(uri, null);
     }
 
     /**

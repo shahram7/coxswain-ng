@@ -93,10 +93,10 @@ https://shahram7.github.io/coxswain-ng/privacy.html
 ## What's new (release notes)
 
 ```text
-9.0.7
-• New AMOLED black option for dark theme (true black background).
-• Workout keeps the status bar visible by default.
-• Optional Fullscreen workout setting.
-• One-time import of the original Coxswain database for existing users.
-• Privacy policy link in Settings.
+9.0.8
+• Import old Coxswain database from Settings → Data (file picker).
+• All-time totals in the Performance tab.
+• Graphs kept for 10 years by default.
+• AMOLED black option for dark theme.
+• Fullscreen workout option.
 ```
