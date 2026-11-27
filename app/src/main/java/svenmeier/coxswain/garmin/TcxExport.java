@@ -75,7 +75,8 @@ public class TcxExport extends Export<Workout> {
 
 			this.workout = workout;
 
-			acquirePermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+			// App-specific external storage needs no runtime permission.
+			onPermissionsApproved();
 		}
 
 		@Override

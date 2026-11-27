@@ -58,7 +58,8 @@ public class ProgramExport extends Export<Program> {
 
 			this.program = program;
 
-			acquirePermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+			// App-specific external storage needs no runtime permission.
+			onPermissionsApproved();
 		}
 
 		@Override

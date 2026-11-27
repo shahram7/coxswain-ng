@@ -59,6 +59,26 @@ public class Measurement {
 
     private int strokeRatio;
 
+    /**
+     * resistance level as reported by FTMS (usually 1..10)
+     */
+    private int resistance;
+
+    /**
+     * average power in watts
+     */
+    private int averagePower;
+
+    /**
+     * average stroke rate in strokes per minute
+     */
+    private int averageStrokeRate;
+
+    /**
+     * average pace in seconds per 500m
+     */
+    private int averagePace;
+
     public Measurement() {
     }
 
@@ -72,6 +92,10 @@ public class Measurement {
         this.strokeRate = measurement.getStrokeRate();
         this.power = measurement.getPower();
         this.strokeRatio = measurement.getStrokeRatio();
+        this.resistance = measurement.getResistance();
+        this.averagePower = measurement.getAveragePower();
+        this.averageStrokeRate = measurement.getAverageStrokeRate();
+        this.averagePace = measurement.getAveragePace();
     }
 
     public void reset() {
@@ -86,6 +110,11 @@ public class Measurement {
         power = 0;
 
         strokeRatio = 0;
+
+        resistance = 0;
+        averagePower = 0;
+        averageStrokeRate = 0;
+        averagePace = 0;
     }
 
     public boolean anyTargetValue() {
@@ -162,5 +191,37 @@ public class Measurement {
 
     public void setStrokeRatio(int strokeRatio) {
         this.strokeRatio = strokeRatio;
+    }
+
+    public int getResistance() {
+        return resistance;
+    }
+
+    public void setResistance(int resistance) {
+        this.resistance = resistance;
+    }
+
+    public int getAveragePower() {
+        return averagePower;
+    }
+
+    public void setAveragePower(int averagePower) {
+        this.averagePower = averagePower;
+    }
+
+    public int getAverageStrokeRate() {
+        return averageStrokeRate;
+    }
+
+    public void setAverageStrokeRate(int averageStrokeRate) {
+        this.averageStrokeRate = averageStrokeRate;
+    }
+
+    public int getAveragePace() {
+        return averagePace;
+    }
+
+    public void setAveragePace(int averagePace) {
+        this.averagePace = averagePace;
     }
 }

@@ -299,6 +299,24 @@ public class Gym {
         }
     }
 
+    /**
+     * Discard the current workout without exporting it.
+     */
+    public void discard() {
+        if (current != null) {
+            delete(current);
+        }
+
+        this.pace = null;
+        this.program = null;
+
+        this.measurement = new Measurement();
+        this.current = null;
+        this.progress = null;
+
+        fireChanged(null);
+    }
+
     public void select(Program program) {
         this.pace = null;
         this.program = program;

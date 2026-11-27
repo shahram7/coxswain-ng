@@ -43,10 +43,13 @@ public class Coxswain extends Application {
 	}
 
 	public static File getExternalFilesDir(Context context) {
-		// for API 29 only possible with android:requestLegacyExternalStorage="true"
-		//
-		// in future we have to use context.getExternalFilesDir(null);
-		return Environment.getExternalStoragePublicDirectory(Coxswain.TAG);
+		// App-specific external storage needs no permission on Android 11+.
+		// The old public /sdcard/coxswain directory is no longer writable.
+		File base = context.getExternalFilesDir(null);
+		if (base == null) {
+			base = context.getFilesDir();
+		}
+		return new File(base, Coxswain.TAG);
 	}
 
 	@Override

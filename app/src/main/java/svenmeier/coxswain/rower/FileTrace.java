@@ -41,10 +41,6 @@ public class FileTrace implements ITrace {
         File file = new File(dir, TRACE_FILE);
 
         writer = new BufferedWriter(new FileWriter(file));
-
-        // input media so file can be found via MTB
-        context.sendBroadcast(new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(file)));
-
     }
 
     @Override

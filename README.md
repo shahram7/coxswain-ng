@@ -1,23 +1,94 @@
-![Feature](/doc/google-play/feature.png?raw)
+# coxswain-ng
 
-Coxswain helps you organize your rowing: Connect your Android device to your Waterrower and choose your training program. 
+`coxswain-ng` is a modernized fork of [Coxswain](https://github.com/svenmeier/coxswain) by Sven Meier.
+It is designed for Android 13 and later and for FTMS rowers that do not support the FTMS control point,
+such as the **Kettler AquaRower 700** (the same FluidRower-family FTMS console).
 
-- record your workout while watching Youtube videos or other media (choose an intent to be executed on training start)
-- row against previous workouts
-- adjust the workout display (long press to choice from distance, duration, strokes, energy, speed, pulse, stroke rate, stroke ratio, time, split, average split, delta distance, delta duration)
-- export your workout to TCX (Training Center XML) to import it into your favorite fitness tracking App or service.
-- export your workout to your calendar
-- export your workout to Google Fit (experimental)
-- read heart rate from your Waterrower, Android sensor or a connected Bluetooth LE/Ant+ device
+- App name: **coxswain-ng**
+- Application ID: **com.shahram7.coxswain**
+- Version: **9.0.0** (`versionCode 900`)
+- Minimum Android: **8.0** (API 26)
+- Target Android: **16** (API 36)
 
-Your Waterrower S4 can be connected to your Android device
-- either via USB-OTG adapter (USB-A-female to USB-micro/USB-C resp.), requires On-The-Go (OTG) support on your device
-- or Bluetooth, requires the Waterrower S4 Bluetooth Comm Module 
+## What is different from Coxswain 8.8
 
-Sideload from https://github.com/svenmeier/coxswain/releases/latest or install from Google Play:
+- Signed release APK (v2 signature) that installs on Android 13/14/15/16.
+- Android 12+ BLE permissions (`BLUETOOTH_SCAN` / `BLUETOOTH_CONNECT`), no location requirement for scanning.
+- Modern foreground service type handling for Android 14+.
+- App-specific storage, no `WRITE_EXTERNAL_STORAGE` requirement for traces/exports.
+- **FTMS baseline**: rowers without a control point no longer need a physical reset. The app records the
+  console's current distance/time/strokes/energy at program start and subtracts it, so a 500 m program
+  starts at 0 and ends at 500 m.
+- A console reset or counter wrap no longer discards the workout.
+- Finish & save / Discard actions.
+- Resistance level display, plus average power/stroke rate/pace parsing.
+- "Share trace" action for sending a rower trace.
+- Self-contained build: the `propoid` library is bundled in `propoid/`.
 
-[<img alt="Get it on Google Play" height="70" src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png" />](http://play.google.com/store/apps/details?id=svenmeier.coxswain)
+## Building
 
-This app is under development. Please report problems and ideas and/or support the development by a donation:
+Requirements:
 
-[<img alt="Donate" src="https://www.paypalobjects.com/en_US/DE/i/btn/btn_donateCC_LG.gif" />](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=CC3QC76CKCCRY)
+- Android Studio with JDK 21 (the bundled JBR is fine)
+- Android SDK 36 and build-tools 36
+- A `local.properties` file pointing to the SDK
+- A `keystore.properties` file and a keystore for release signing
+
+Example `local.properties`:
+
+```properties
+sdk.dir=C:/Users/your-name/AppData/Local/Android/Sdk
+```
+
+Example `keystore.properties`:
+
+```properties
+storeFile=keystore/coxswain-ng.jks
+storePassword=...
+keyAlias=coxswain-ng
+keyPassword=...
+```
+
+Build:
+
+```bash
+./gradlew assembleRelease
+```
+
+The signed APK is written to:
+
+```text
+app/build/outputs/apk/release/app-release.apk
+```
+
+Install it with:
+
+```bash
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+> The keystore and `keystore.properties` are intentionally ignored by Git. Back them up:
+> Android will not install an update signed with a different key.
+
+## Rower compatibility
+
+The Kettler AquaRower 700 uses the same FTMS BLE module family as the FluidRower consoles.
+The app reads the standard FTMS `Rower Data` characteristic (`0x2AD1`) and works without the
+optional FTMS control point.
+
+If a rower exposes a control point, the app still uses it best-effort. If it does not, the
+baseline logic is used automatically.
+
+The firmware file `Aomei00_dfu_202302232302.zip` is a Nordic nRF52 Secure DFU package for the
+BLE module, not the Android app. Flashing it is optional and should only be done with the exact
+module/board revision. The app-side compatibility does not require a firmware update.
+
+## Trace / diagnostics
+
+Enable **Settings → Hardware → Trace**, row for a minute, then use **Settings → Hardware → Share trace**
+to send the `waterrower.trace` file. The trace contains raw FTMS packets and decoded values.
+
+## License
+
+Coxswain is licensed under the Apache License 2.0; see `COPYING`. This fork keeps the original
+copyright notices and adds its own changes under the same license.

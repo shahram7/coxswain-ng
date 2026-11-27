@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest package="svenmeier.coxswain"
-          xmlns:android="http://schemas.android.com/apk/res/android"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools"
           android:installLocation="auto">
 
@@ -15,37 +14,62 @@
         android:required="false"/>
     <uses-feature
         android:name="android.hardware.location"
-        android:required="false"/> <!-- notifications -->
-    <uses-permission android:name="android.permission.VIBRATE"/> <!-- service -->
+        android:required="false"/>
+
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <!-- Legacy location for BLE scanning on Android 11 and below -->
     <uses-permission
-        android:name="android.permission.FOREGROUND_SERVICE"/>
-    <!-- location & bluetooth -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
-    <!-- export TCX -->
+        android:name="android.permission.ACCESS_COARSE_LOCATION"
+        android:maxSdkVersion="30"/>
     <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
-    <!-- bluetooth heart rate -->
-    <uses-permission android:name="android.permission.BLUETOOTH"/>
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
-    <!-- sensor heart rate -->
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30"/>
+
+    <!-- Bluetooth on Android 11 and below -->
     <uses-permission
-        android:name="android.permission.BODY_SENSORS"/>
-    <!-- export Calendar for >23 only -->
-    <uses-permission-sdk-23 android:name="android.permission.READ_CALENDAR"/>
-    <uses-permission-sdk-23 android:name="android.permission.WRITE_CALENDAR"/>
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30"/>
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30"/>
+
+    <!-- Bluetooth on Android 12+ -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+
+    <!-- Heart rate sensor on the phone -->
+    <uses-permission android:name="android.permission.BODY_SENSORS"/>
+    <uses-permission android:name="android.permission.BODY_SENSORS_BACKGROUND"/>
+
+    <!-- Export on Android 9 and below; newer versions use app-specific storage -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28"/>
+
+    <!-- Calendar export -->
+    <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <uses-permission android:name="android.permission.WRITE_CALENDAR"/>
 
     <application
         android:name=".Coxswain"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:supportsRtl="true"
         android:theme="@style/LightTheme"
-        tools:replace="allowBackup"
-        android:requestLegacyExternalStorage="true"
-        >
+        tools:replace="allowBackup">
+
         <activity
             android:name=".MainActivity"
+            android:exported="true"
             android:label="@string/app_name"
             android:launchMode="singleTask">
             <intent-filter>
@@ -95,23 +119,27 @@
             <meta-data
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/device_filter"/>
-        </activity> <!-- dont show soft input automatically -->
+        </activity>
+
         <activity
             android:name=".ProgramActivity"
+            android:exported="false"
             android:label="@string/app_name"
-            android:windowSoftInputMode="stateHidden|adjustResize"
             android:parentActivityName=".MainActivity"
-            >
+            android:windowSoftInputMode="stateHidden|adjustResize">
         </activity>
+
         <activity
             android:name=".SnapshotsActivity"
+            android:exported="false"
             android:label="@string/app_name"
-            android:parentActivityName=".MainActivity"
-            >
+            android:parentActivityName=".MainActivity">
         </activity>
+
         <activity
             android:name=".WorkoutActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:exported="false"
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:parentActivityName=".MainActivity"
@@ -119,30 +147,34 @@
             android:supportsPictureInPicture="true"
             android:taskAffinity=".WorkoutActivity">
 
-            <!-- Parent activity meta-data to support 4.0 and lower -->
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value=".MainActivity"/>
         </activity>
+
         <activity
             android:name=".SettingsActivity"
+            android:exported="false"
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:parentActivityName=".MainActivity">
 
-            <!-- Parent activity meta-data to support 4.0 and lower -->
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value=".MainActivity"/>
         </activity>
+
         <activity
             android:name=".util.PermissionActivity"
+            android:exported="false"
             android:label="@string/app_name"
             android:launchMode="singleTop"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
         </activity>
+
         <activity
             android:name=".bluetooth.BluetoothActivity"
+            android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/DialogTheme">
         </activity>
@@ -150,22 +182,26 @@
         <service
             android:name=".GymService"
             android:enabled="true"
-            android:foregroundServiceType="location"
-            >
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice|dataSync">
         </service>
+
         <service
             android:name=".CompactService"
+            android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
+
         <!-- needed for API 24+ for content observers registered by Propoid -->
         <provider
             android:name=".GymContentProvider"
             android:authorities="svenmeier.coxswain.gym"
             android:enabled="true"
             android:exported="false"/>
+
         <!-- needed for API 24+ for sharing file uri by exports -->
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="svenmeier.coxswain.files"
+            android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -173,7 +209,9 @@
                 android:resource="@xml/file_provider_paths"/>
         </provider>
 
-        <receiver android:name=".garmin.ShareReceiver" android:exported="false"/>
+        <receiver
+            android:name=".garmin.ShareReceiver"
+            android:exported="false"/>
     </application>
 
 </manifest>

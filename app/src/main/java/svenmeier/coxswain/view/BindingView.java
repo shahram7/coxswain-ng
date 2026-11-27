@@ -185,6 +185,10 @@ public class BindingView extends LinearLayout {
             case POWER:
                 limit(measurement.getPower(), limitPower);
                 break;
+            case RESISTANCE:
+                changeState(R.attr.binding_normal);
+                changeValue(measurement.getResistance(), false);
+                break;
             case STROKE_RATIO:
                 limit(measurement.getStrokeRatio(), 0);
                 break;

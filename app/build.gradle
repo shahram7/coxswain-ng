@@ -1,24 +1,35 @@
-plugins {
-    id "co.riiid.gradle" version "0.4.2"
-}
-
 apply plugin: 'com.android.application'
 
-if (project.hasProperty("coxswain-private") && new File(project.property("coxswain-private")).exists()) {
-    apply from: project.property("coxswain-private")
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
 android {
-    compileSdkVersion 30
+    namespace 'svenmeier.coxswain'
+    compileSdk 36
 
     defaultConfig {
-        applicationId "svenmeier.coxswain"
-        minSdkVersion 16
-        targetSdkVersion 29
+        applicationId "com.shahram7.coxswain"
+        minSdk 26
+        targetSdk 36
 
         versionCode Integer.parseInt(project.property("coxswain-versionCode"))
         versionName project.property("coxswain-versionName")
     }
+
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            release {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         debug {
             debuggable true
@@ -27,47 +38,46 @@ android {
             debuggable false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
-    productFlavors {
-    }
-}
 
-ext {
-    supportLibraryVersion = '1.0.0'
-    playFitServicesVersion = '20.0.0'
-    playAuthServicesVersion = '19.0.0'
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
 }
 
 dependencies {
     implementation files('aars/antpluginlib_3-8-0.aar')
-    implementation "androidx.gridlayout:gridlayout:$supportLibraryVersion"
-    implementation "androidx.legacy:legacy-support-v13:$supportLibraryVersion"
-    implementation "androidx.legacy:legacy-preference-v14:$supportLibraryVersion"
-    implementation 'com.google.android.material:material:1.2.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.0.0'
-    implementation "com.google.android.gms:play-services-fitness:$playFitServicesVersion"
-    implementation "com.google.android.gms:play-services-auth:$playAuthServicesVersion"
+
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
+    implementation 'androidx.gridlayout:gridlayout:1.0.0'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'com.google.android.material:material:1.12.0'
     implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
-    testImplementation 'junit:junit:4.13'
-    testImplementation('org.robolectric:robolectric:4.3.1') {
-        exclude group: 'commons-logging', module: 'commons-logging'
-        exclude group: 'org.apache.httpcomponents', module: 'httpclient'
-    }
+
     implementation project(':propoid-core')
     implementation project(':propoid-db')
     implementation project(':propoid-ui')
     implementation project(':propoid-util')
-}
 
-github {
-    owner = 'svenmeier'
-    repo = 'coxswain'
-    tagName = project.property("coxswain-versionName")
-    targetCommitish = 'master'
-    name = 'v' + project.property("coxswain-versionName")
-    body = new File("changelog").getText("UTF-8")
-    assets = [
-            'app/build/outputs/apk/release/app-release.apk',
-    ]
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation('org.robolectric:robolectric:4.14.1') {
+        exclude group: 'commons-logging', module: 'commons-logging'
+        exclude group: 'org.apache.httpcomponents', module: 'httpclient'
+    }
 }

@@ -1,6 +1,7 @@
 package svenmeier.coxswain.rower.wireless;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -21,6 +22,9 @@ import android.os.Handler;
 import android.provider.Settings;
 import android.util.Log;
 
+import androidx.core.content.ContextCompat;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.UUID;
@@ -32,16 +36,14 @@ import svenmeier.coxswain.bluetooth.BlueWriter;
 import svenmeier.coxswain.bluetooth.BluetoothActivity;
 import svenmeier.coxswain.bluetooth.Fields;
 import svenmeier.coxswain.gym.Measurement;
-import svenmeier.coxswain.rower.Adjuster;
 import svenmeier.coxswain.rower.Rower;
+import svenmeier.coxswain.rower.SessionMeasurement;
 import svenmeier.coxswain.util.ByteUtils;
 import svenmeier.coxswain.util.PermissionBlock;
 
 public class BluetoothRower extends Rower {
 
 	private static final int CONNECT_TIMEOUT_MILLIS = 10000;
-
-	private static final int RESET_TIMEOUT_MILLIS = 3000;
 
 	/**
 	 * Timeout after which we re-enable notifications.
@@ -61,10 +63,6 @@ public class BluetoothRower extends Rower {
 	
 	private ArrayDeque<Connection> connections = new ArrayDeque<>();
 
-	private boolean resetting = false;
-
-	private int previousElapsedTime;
-
 	public BluetoothRower(Context context, Callback callback) {
 		super(context, callback);
 
@@ -75,7 +73,24 @@ public class BluetoothRower extends Rower {
 
 	@Override
 	protected Measurement createMeasurement() {
-		return new Resetter(super.createMeasurement());
+		return new SessionMeasurement(super.createMeasurement(), new Runnable() {
+			@Override
+			public void run() {
+				resetControlPoint();
+			}
+		});
+	}
+
+	/**
+	 * Best effort: if the rower supports the FTMS control point, ask it to reset.
+	 * Rowers without a control point simply keep their counters and are handled
+	 * by {@link SessionMeasurement}'s baseline.
+	 */
+	private void resetControlPoint() {
+		Connection last = connections.peek();
+		if (last instanceof GattConnection) {
+			((GattConnection) last).reset();
+		}
 	}
 
 	@Override
@@ -137,7 +152,11 @@ public class BluetoothRower extends Rower {
 
 		@Override
 		public void open() {
-			acquirePermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+				acquirePermissions(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT);
+			} else {
+				acquirePermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+			}
 		}
 
 		@Override
@@ -148,6 +167,12 @@ public class BluetoothRower extends Rower {
 		@Override
 		protected void onPermissionsApproved() {
 			push(new LocationServices());
+		}
+
+		@Override
+		protected void onRejected() {
+			toast(context.getString(R.string.bluetooth_rower_no_permission));
+			fireDisconnected();
 		}
 	}
 
@@ -177,13 +202,11 @@ public class BluetoothRower extends Rower {
 		}
 
 		/**
-		 * Location services must be enabled for Apps built for M and running on M or later.
+		 * Location services are only required for BLE scanning on Android 11 and below.
+		 * With BLUETOOTH_SCAN and neverForLocation (Android 12+) they are not.
 		 */
 		private boolean isRequired() {
-			boolean builtForM = context.getApplicationInfo().targetSdkVersion >= Build.VERSION_CODES.M;
-			boolean runningOnM = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M;
-
-			return builtForM && runningOnM;
+			return Build.VERSION.SDK_INT < Build.VERSION_CODES.S;
 		}
 
 		private boolean isEnabled() {
@@ -235,17 +258,27 @@ public class BluetoothRower extends Rower {
 
 			if (adapter == null) {
 				toast(context.getString(R.string.bluetooth_rower_no_bluetooth));
+				fireDisconnected();
 				return;
 			}
 
 			IntentFilter filter = new IntentFilter();
 			filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
 			filter.addAction(LocationManager.MODE_CHANGED_ACTION);
-			context.registerReceiver(this, filter);
+			ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
 			registered = true;
 
 			if (adapter.isEnabled() == false) {
-				adapter.enable();
+				// Apps targeting Android 13+ are no longer allowed to enable
+				// Bluetooth silently. Ask the user to enable it instead.
+				toast(context.getString(R.string.bluetooth_rower_enable));
+
+				Intent intent = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+				intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+				try {
+					context.startActivity(intent);
+				} catch (Exception ignored) {
+				}
 			} else {
 				proceed();
 			}
@@ -292,7 +325,7 @@ public class BluetoothRower extends Rower {
 
 			String name = context.getString(R.string.bluetooth_rower);
 			IntentFilter filter = BluetoothActivity.start(context, name, BlueWriter.SERVICE_FITNESS_MACHINE.toString());
-			context.registerReceiver(this, filter);
+			LocalBroadcastManager.getInstance(context).registerReceiver(this, filter);
 			registered = true;
 		}
 
@@ -323,7 +356,7 @@ public class BluetoothRower extends Rower {
 		@Override
 		public void close() {
 			if (registered) {
-				context.unregisterReceiver(this);
+				LocalBroadcastManager.getInstance(context).unregisterReceiver(this);
 				registered = false;
 			}
 
@@ -338,9 +371,11 @@ public class BluetoothRower extends Rower {
 
 		private ConnectionTimeout connectionTimeout = new ConnectionTimeout();
 
-		private ResetTimeout resetTimeout = new ResetTimeout();
-
 		private KeepAlive keepAlive = new KeepAlive();
+
+		private ActivityTimeout activityTimeout = new ActivityTimeout();
+
+		private boolean controlPointChecked = false;
 
 		private BluetoothAdapter adapter;
 
@@ -447,10 +482,9 @@ public class BluetoothRower extends Rower {
 			if (connected != null && controlPoint != null) {
 				trace.onOutput("control-point resetting");
 				write(connected, controlPoint, OP_CODE_RESET);
+			} else {
+				trace.comment("no control-point - using baseline");
 			}
-
-			handler.removeCallbacks(resetTimeout);
-			handler.postDelayed(resetTimeout, RESET_TIMEOUT_MILLIS);
 		}
 
 		@Override
@@ -502,6 +536,17 @@ public class BluetoothRower extends Rower {
 				enableNotification(gatt, lowBattery);
 			}
 
+			// Give the device-information reads a chance to finish, but do not
+			// wait forever for a manufacturer that some FTMS modules do not expose.
+			handler.postDelayed(new Runnable() {
+				@Override
+				public void run() {
+					if (isCurrent(GattConnection.this)) {
+						checkControlPoint(gatt);
+					}
+				}
+			}, 1000);
+
 			if (rowerData == null)  {
 				toast(context.getString(R.string.bluetooth_rower_not_found, gatt.getDevice().getAddress()));
 				select();
@@ -540,23 +585,30 @@ public class BluetoothRower extends Rower {
 		}
 
 		private void checkControlPoint(BluetoothGatt gatt) {
-			if (rowerManufacturer != null && rowerVersion  != null) {
-				if ("WaterRower".equals(rowerManufacturer) && Arrays.asList("4.0", "4.1").contains(rowerVersion)) {
-					// old 4.x firmware rejects re-bonding of a previously bonded device,
-					// so do not write to the control point, as this triggers an unwanted bond
-					trace.comment(String.format("skipping control-point due to version %s", rowerVersion));
-				} else {
-					controlPoint = get(gatt, SERVICE_FITNESS_MACHINE, CHARACTERISTIC_CONTROL_POINT);
-					if (controlPoint == null) {
-						trace.comment("no control-point");
-					} else {
-						trace.onOutput("control-point requesting control");
-						write(connected, controlPoint, OP_CODE_REQUEST_CONTROL);
-					}
+			if (controlPointChecked) {
+				return;
+			}
+			if (rowerManufacturer == null) {
+				return;
+			}
+			if ("WaterRower".equals(rowerManufacturer) && rowerVersion == null) {
+				// wait for the software revision, a 4.x module must not be bonded
+				return;
+			}
 
-					if (resetting == true) {
-						reset();
-					}
+			controlPointChecked = true;
+
+			if ("WaterRower".equals(rowerManufacturer) && Arrays.asList("4.0", "4.1").contains(rowerVersion)) {
+				// old 4.x firmware rejects re-bonding of a previously bonded device,
+				// so do not write to the control point, as this triggers an unwanted bond
+				trace.comment(String.format("skipping control-point due to version %s", rowerVersion));
+			} else {
+				controlPoint = get(gatt, SERVICE_FITNESS_MACHINE, CHARACTERISTIC_CONTROL_POINT);
+				if (controlPoint == null) {
+					trace.comment("no control-point - using baseline");
+				} else {
+					trace.onOutput("control-point requesting control");
+					write(connected, controlPoint, OP_CODE_REQUEST_CONTROL);
 				}
 			}
 		}
@@ -593,6 +645,7 @@ public class BluetoothRower extends Rower {
 				trace.onInput(String.format("rower-data changed %s", ByteUtils.toHex(characteristic.getValue())));
 
 				keepAlive.onNotification();
+				activityTimeout.onNotification();
 
 				Fields fields = new Fields(characteristic, Fields.UINT16);
 				try {
@@ -606,7 +659,9 @@ public class BluetoothRower extends Rower {
 						measurement.setStrokes(strokes);
 					}
 					if (fields.isSet(AVERAGE_STROKE_RATE)) {
-						fields.get(Fields.UINT8);
+						int averageStrokeRate = fields.get(Fields.UINT8) / 2;
+						trace.comment(String.format("averageStrokeRate %d", averageStrokeRate));
+						measurement.setAverageStrokeRate(averageStrokeRate);
 					}
 					if (fields.isSet(TOTAL_DISTANCE)) {
 						int totalDistance = fields.get(Fields.UINT16) +
@@ -624,7 +679,9 @@ public class BluetoothRower extends Rower {
 						}
 					}
 					if (fields.isSet(AVERAGE_PACE)) {
-						fields.skip(Fields.UINT16);
+						int averagePace = fields.get(Fields.UINT16);
+						trace.comment(String.format("averagePace %d", averagePace));
+						measurement.setAveragePace(averagePace);
 					}
 					if (fields.isSet(INSTANTANEOUS_POWER)) {
 						int instantaneousPower = fields.get(Fields.SINT16);
@@ -632,10 +689,14 @@ public class BluetoothRower extends Rower {
 						measurement.setPower(instantaneousPower);
 					}
 					if (fields.isSet(AVERAGE_POWER)) {
-						fields.skip(Fields.SINT16);
+						int averagePower = fields.get(Fields.SINT16);
+						trace.comment(String.format("averagePower %d", averagePower));
+						measurement.setAveragePower(averagePower);
 					}
 					if (fields.isSet(RESISTANCE_LEVEL)) {
-						fields.skip(Fields.SINT16);
+						int resistance = fields.get(Fields.SINT16);
+						trace.comment(String.format("resistance %d", resistance));
+						measurement.setResistance(resistance);
 					}
 					if (fields.isSet(EXPANDED_ENERGY)) {
 						int energy = fields.get(Fields.UINT16); // total
@@ -656,25 +717,14 @@ public class BluetoothRower extends Rower {
 					}
 					if (fields.isSet(ELAPSED_TIME)) {
 						int elapsedTime = fields.get(Fields.UINT16);
-						int duration = elapsedTime;
-						if (!resetting) {
-							duration = measurement.getDuration() + durationDelta(elapsedTime);
-						}
-						trace.comment(String.format("elapsedTime %d (%d)", elapsedTime, duration));
-						measurement.setDuration(duration);
+						trace.comment(String.format("elapsedTime %d", elapsedTime));
+						measurement.setDuration(elapsedTime);
 					}
 					if (fields.isSet(REMAINING_TIME)) {
 						fields.get(Fields.UINT16);
 					}
 				} catch (Exception ex) {
 					trace.comment(String.format("field mismatch at ", fields.offset()));
-				}
-
-				if (resetting &&
-						(measurement.getDuration() + measurement.getDistance() +
-								measurement.getStrokes() + measurement.getEnergy() == 0)) {
-					trace.comment("reset");
-					resetting = false;
 				}
 
 				notifyMeasurement();
@@ -697,13 +747,28 @@ public class BluetoothRower extends Rower {
 			}
 		}
 
-		private class ResetTimeout implements Runnable {
+		/**
+		 * Rowers stop sending instantaneous values when idle. Without this
+		 * watchdog the last speed/power/stroke rate would stay on screen forever.
+		 */
+		private class ActivityTimeout implements Runnable {
+
+			public void onNotification() {
+				handler.removeCallbacks(this);
+				handler.postDelayed(this, 3000);
+			}
+
 			@Override
 			public void run() {
-				if (isCurrent(GattConnection.this) && resetting == true) {
-					trace.comment("reset timeout");
+				if (isCurrent(GattConnection.this) && rowerData != null) {
+					trace.comment("activity timeout");
 
-					toast(context.getString(R.string.bluetooth_rower_reset_timeout));
+					measurement.setSpeed(0);
+					measurement.setPower(0);
+					measurement.setStrokeRate(0);
+					measurement.setStrokeRatio(0);
+
+					notifyMeasurement();
 				}
 			}
 		}
@@ -739,36 +804,6 @@ public class BluetoothRower extends Rower {
 		}
 	}
 
-	/**
-	 * The ComModule sends erroneous elapsed time values on minute boundaries:
-	 * <ul>
-	 *     <li>revisions 4.x jumps forward and back a minute but recovers shortly after</li>
-	 *     <li>revisions 1.x jumps back a minute and never recovers</li>
-	 * </ul>
-	 */
-	private int durationDelta(int elapsedTime) {
-		if (elapsedTime == this.previousElapsedTime) {
-			// no change
-			return 0;
-		}
-
-		int delta = elapsedTime - this.previousElapsedTime;
-		this.previousElapsedTime = elapsedTime;
-
-		if (delta < 0) {
-			// ignore error
-			return 0;
-		}
-
-		if (delta > 5) {
-			// limit error
-			return 1;
-		}
-
-		// correct
-		return delta;
-	}
-
 	private void onBatteryLevel(int level) {
 		if (level <= BATTERY_LEVEL_NOTIFICATION_THRESHOLD) {
 			NotificationManager notificationManager = (NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -784,32 +819,4 @@ public class BluetoothRower extends Rower {
 		}
 	}
 
-	private class Resetter extends Adjuster {
-
-		public Resetter(Measurement measurement) {
-			super(measurement);
-		}
-
-		@Override
-		public void reset() {
-			super.reset();
-
-			resetting = true;
-			super.setDistance(1);
-			super.setDuration(1);
-			super.setStrokes(1);
-			super.setEnergy(1);
-
-			Connection last = connections.peek();
-			if (last instanceof GattConnection) {
-				((GattConnection) last).reset();
-			}
-		}
-
-		@Override
-		public boolean anyTargetValue() {
-			return resetting ? false : super.anyTargetValue();
-		}
-
-	}
 }

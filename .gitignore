@@ -2,10 +2,19 @@
 .gradle
 /local.properties
 /.idea
-/.idea
 .DS_Store
 /build
 /captures
 .externalNativeBuild
 shell.nix
 /.android
+
+# Signing material must never be committed
+/keystore.properties
+/keystore/
+*.jks
+*.keystore
+
+# Gradle/Android build output of bundled modules
+propoid/**/build/
+app/build/

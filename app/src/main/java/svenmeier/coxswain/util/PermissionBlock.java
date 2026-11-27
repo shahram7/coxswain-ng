@@ -7,6 +7,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 
 import androidx.core.content.ContextCompat;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import java.util.Arrays;
 
@@ -52,12 +53,12 @@ public class PermissionBlock {
 		IntentFilter filter = PermissionActivity.start(context, permissions);
 
 		receiver = new BroadcastReceiverImpl();
-		context.registerReceiver(receiver, filter);
+		LocalBroadcastManager.getInstance(context).registerReceiver(receiver, filter);
 	}
 
 	private void unregister() {
 		if (receiver != null) {
-			context.unregisterReceiver(receiver);
+			LocalBroadcastManager.getInstance(context).unregisterReceiver(receiver);
 			receiver = null;
 		}
 	}

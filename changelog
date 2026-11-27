@@ -1,3 +1,13 @@
+9.0.0
+ - Android 13/14/15/16 compatibility (permissions, foreground service, storage, broadcasts)
+ - signed release APK with a stable application id (com.shahram7.coxswain)
+ - FTMS baseline for rowers without a control point (Kettler AquaRower 700 / FluidRower)
+ - no more "Please reset your rower" blocking a workout
+ - console reset or counter wrap no longer discards the workout
+ - finish & save / discard actions
+ - resistance level and additional FTMS fields
+ - share rower trace
+
 8.8
  - fixed energy adjustment
  - fixed external storage on Android 11

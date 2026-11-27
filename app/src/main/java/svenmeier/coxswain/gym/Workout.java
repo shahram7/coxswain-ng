@@ -85,7 +85,9 @@ public class Workout extends Propoid {
     private void update(Property<Integer> property, int value) {
         int oldValue = property.get();
         if (value < oldValue) {
-            throw new IllegalArgumentException(String.format("%s: %s < %s", property.meta().name, value, oldValue));
+            // The rower was reset or a counter wrapped. Keep the value we
+            // already recorded instead of discarding the whole workout.
+            return;
         }
         property.set(value);
     }

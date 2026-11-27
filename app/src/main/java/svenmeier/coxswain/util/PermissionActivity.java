@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 
 import androidx.core.app.ActivityCompat;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 /**
  */
@@ -39,7 +40,7 @@ public class PermissionActivity extends Activity implements ActivityCompat.OnReq
 		intent.setAction(ACTION);
 		intent.putExtra(PERMISSIONS, permissions);
 		intent.putExtra(GRANTED, granted);
-		sendBroadcast(intent);
+		LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
 
 		finish();
 	}

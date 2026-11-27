@@ -23,6 +23,8 @@ import android.widget.CompoundButton;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -145,7 +147,7 @@ public class BluetoothActivity extends AppCompatActivity implements CompoundButt
 		intent.putExtra(SERVICE_FILTER, serviceFilter);
 		intent.putExtra(DEVICE_ADDRESS, address);
 		intent.putExtra(DEVICE_REMEMBER, rememberCheckBox.isChecked());
-		sendBroadcast(intent);
+		LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
 	}
 
 	private class DevicesAdapter extends GenericRecyclerAdapter<ScannedDevice> {
@@ -207,6 +209,11 @@ public class BluetoothActivity extends AppCompatActivity implements CompoundButt
 			BluetoothManager manager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
 			adapter = manager.getAdapter();
 
+			if (adapter == null) {
+				finish();
+				return;
+			}
+
 			if (filterCheckBox.isChecked() && serviceFilter != null) {
 				adapter.startLeScan(new UUID[]{UUID.fromString(serviceFilter)}, this);
 			} else {
@@ -232,9 +239,17 @@ public class BluetoothActivity extends AppCompatActivity implements CompoundButt
 			runOnUiThread(new Runnable() {
 				@Override
 				public void run() {
-					onScanned(new ScannedDevice(device.getName(), device.getAddress()));
+					onScanned(new ScannedDevice(nameOf(device), device.getAddress()));
 				}
 			});
+		}
+	}
+
+	private String nameOf(BluetoothDevice device) {
+		try {
+			return device.getName();
+		} catch (SecurityException missingPermission) {
+			return null;
 		}
 	}
 
@@ -246,7 +261,17 @@ public class BluetoothActivity extends AppCompatActivity implements CompoundButt
 		@Override
 		public void start() {
 			BluetoothManager manager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
-			scanner = manager.getAdapter().getBluetoothLeScanner();
+			BluetoothAdapter adapter = manager.getAdapter();
+			if (adapter == null) {
+				finish();
+				return;
+			}
+
+			scanner = adapter.getBluetoothLeScanner();
+			if (scanner == null) {
+				finish();
+				return;
+			}
 
 			List<ScanFilter> filters = new ArrayList<>();
 			if (filterCheckBox.isChecked() && serviceFilter != null) {
@@ -276,7 +301,7 @@ public class BluetoothActivity extends AppCompatActivity implements CompoundButt
 				public void run() {
 					BluetoothDevice device = result.getDevice();
 
-					onScanned(new ScannedDevice(device.getName(), device.getAddress()));
+					onScanned(new ScannedDevice(nameOf(device), device.getAddress()));
 				}
 			});
 		}
@@ -289,7 +314,8 @@ public class BluetoothActivity extends AppCompatActivity implements CompoundButt
 			filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
 			filter.addAction(LocationManager.MODE_CHANGED_ACTION);
 			filter.addAction(ACTION_CANCEL);
-			registerReceiver(this, filter);
+			ContextCompat.registerReceiver(BluetoothActivity.this, this, filter,
+					ContextCompat.RECEIVER_NOT_EXPORTED);
 		}
 
 		@Override

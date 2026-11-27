@@ -127,4 +127,44 @@ public class Adjuster extends Measurement {
     public void setStrokeRatio(int strokeRatio) {
         measurement.setStrokeRatio(strokeRatio);
     }
+
+    @Override
+    public int getResistance() {
+        return measurement.getResistance();
+    }
+
+    @Override
+    public void setResistance(int resistance) {
+        measurement.setResistance(resistance);
+    }
+
+    @Override
+    public int getAveragePower() {
+        return measurement.getAveragePower();
+    }
+
+    @Override
+    public void setAveragePower(int averagePower) {
+        measurement.setAveragePower(averagePower);
+    }
+
+    @Override
+    public int getAverageStrokeRate() {
+        return measurement.getAverageStrokeRate();
+    }
+
+    @Override
+    public void setAverageStrokeRate(int averageStrokeRate) {
+        measurement.setAverageStrokeRate(averageStrokeRate);
+    }
+
+    @Override
+    public int getAveragePace() {
+        return measurement.getAveragePace();
+    }
+
+    @Override
+    public void setAveragePace(int averagePace) {
+        measurement.setAveragePace(averagePace);
+    }
 }

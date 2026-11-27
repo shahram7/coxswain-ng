@@ -23,6 +23,8 @@ import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.WorkerThread;
+import androidx.core.content.ContextCompat;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import java.util.ArrayDeque;
 
@@ -105,7 +107,11 @@ public class BluetoothHeart extends Heart {
 
 		@Override
 		public void open() {
-			acquirePermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+				acquirePermissions(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT);
+			} else {
+				acquirePermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+			}
 		}
 
 		@Override
@@ -116,6 +122,11 @@ public class BluetoothHeart extends Heart {
 		@Override
 		protected void onPermissionsApproved() {
 			push(new LocationServices());
+		}
+
+		@Override
+		protected void onRejected() {
+			toast(context.getString(R.string.bluetooth_heart_no_permission));
 		}
 	}
 
@@ -145,13 +156,10 @@ public class BluetoothHeart extends Heart {
 		}
 
 		/**
-		 * Location services must be enabled for Apps built for M and running on M or later.
+		 * Location services are only required for BLE scanning on Android 11 and below.
 		 */
 		private boolean isRequired() {
-			boolean builtForM = context.getApplicationInfo().targetSdkVersion >= Build.VERSION_CODES.M;
-			boolean runningOnM = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M;
-
-			return builtForM && runningOnM;
+			return Build.VERSION.SDK_INT < Build.VERSION_CODES.S;
 		}
 
 		private boolean isEnabled() {
@@ -209,11 +217,18 @@ public class BluetoothHeart extends Heart {
 			IntentFilter filter = new IntentFilter();
 			filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
 			filter.addAction(LocationManager.MODE_CHANGED_ACTION);
-			context.registerReceiver(this, filter);
+			ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
 			registered = true;
 
 			if (adapter.isEnabled() == false) {
-				adapter.enable();
+				toast(context.getString(R.string.bluetooth_heart_enable));
+
+				Intent intent = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+				intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+				try {
+					context.startActivity(intent);
+				} catch (Exception ignored) {
+				}
 			} else {
 				proceed();
 			}
@@ -260,7 +275,7 @@ public class BluetoothHeart extends Heart {
 
 			String name = context.getString(R.string.bluetooth_heart);
 			IntentFilter filter = BluetoothActivity.start(context, name, BlueWriter.SERVICE_HEART_RATE.toString());
-			context.registerReceiver(this, filter);
+			LocalBroadcastManager.getInstance(context).registerReceiver(this, filter);
 			registered = true;
 		}
 
@@ -291,7 +306,7 @@ public class BluetoothHeart extends Heart {
 		public void close()
 		{
 			if (registered) {
-				context.unregisterReceiver(this);
+				LocalBroadcastManager.getInstance(context).unregisterReceiver(this);
 				registered = false;
 			}
 

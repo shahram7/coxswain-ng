@@ -36,7 +36,8 @@ import java.util.Map;
 import svenmeier.coxswain.Coxswain;
 import svenmeier.coxswain.Gym;
 import svenmeier.coxswain.R;
-import svenmeier.coxswain.util.PermissionBlock;
+import svenmeier.coxswain.io.Export;
+import svenmeier.coxswain.rower.FileTrace;
 import svenmeier.coxswain.view.preference.ResultPreference;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
@@ -58,54 +59,23 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             }
         });
 
-        final CheckBoxPreference external = (CheckBoxPreference) findPreference(getString(R.string.preference_data_external));
-        external.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
-            @Override
-            public boolean onPreferenceChange(Preference preference, Object o) {
-                if (Boolean.TRUE.equals(o)) {
-                    new PermissionBlock(getActivity()) {
-                        @Override
-                        protected void onPermissionsApproved() {
-                            external.setChecked(true);
-                        }
-                    }.acquirePermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-
-                    return false;
-                }
-
-                return true;
-            }
-        });
-
-        final CheckBoxPreference trace = (CheckBoxPreference) findPreference(getString(R.string.preference_hardware_trace));
-        trace.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
-            @Override
-            public boolean onPreferenceChange(Preference preference, Object o) {
-                if (Boolean.TRUE.equals(o)) {
-                    new PermissionBlock(getActivity()) {
-                        @Override
-                        protected void onPermissionsApproved() {
-                            trace.setChecked(true);
-                        }
-                    }.acquirePermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-
-                    return false;
-                }
-
-                return true;
-            }
-        });
+        // App-specific external storage needs no runtime permission on modern Android.
+        findPreference(getString(R.string.preference_data_external));
 
         Preference log = findPreference(getString(R.string.preference_hardware_log));
         log.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(Preference preference) {
-                new PermissionBlock(getActivity()) {
-                    @Override
-                    protected void onPermissionsApproved() {
-                        exportLog();
-                    }
-                }.acquirePermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+                exportLog();
+                return true;
+            }
+        });
+
+        Preference shareTrace = findPreference(getString(R.string.preference_hardware_trace_share));
+        shareTrace.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+            @Override
+            public boolean onPreferenceClick(Preference preference) {
+                shareTrace();
                 return true;
             }
         });
@@ -144,6 +114,23 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
 
         Toast.makeText(getContext(), toast, Toast.LENGTH_LONG).show();
+    }
+
+    private void shareTrace() {
+        File dir = Coxswain.getExternalFilesDir(getContext());
+        File file = new File(dir, FileTrace.TRACE_FILE);
+
+        if (!file.exists()) {
+            Toast.makeText(getContext(), R.string.preference_hardware_trace_share_missing, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        Export.setFile(getContext(), file, intent);
+        intent.putExtra(Intent.EXTRA_SUBJECT, file.getName());
+
+        startActivity(Intent.createChooser(intent, getString(R.string.preference_hardware_trace_share_title)));
     }
 
     @Override

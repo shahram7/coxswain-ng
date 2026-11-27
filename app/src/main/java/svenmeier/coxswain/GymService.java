@@ -21,10 +21,12 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.hardware.usb.UsbDevice;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -67,6 +69,8 @@ public class GymService extends Service implements Gym.Listener, Rower.Callback,
 
     private Program program;
 
+    private boolean connectedDevice;
+
     @Override
     public void onCreate() {
         gym = Gym.instance(this);
@@ -99,10 +103,13 @@ public class GymService extends Service implements Gym.Listener, Rower.Callback,
             return false;
         } else if (intent.getBooleanExtra(CONNECTOR_BLUETOOTH, false)) {
             rower = new BluetoothRower(this, this);
+            connectedDevice = true;
         } else if (intent.getBooleanExtra(CONNECTOR_MOCK, false)) {
             rower = new MockRower(this, this);
+            connectedDevice = false;
         } else {
             rower = new UsbRower(this, (UsbDevice) intent.getParcelableExtra(CONNECTOR_USB), this);
+            connectedDevice = true;
         }
 
         this.foreground = new Foreground();
@@ -182,8 +189,9 @@ public class GymService extends Service implements Gym.Listener, Rower.Callback,
         motivator.onEvent(event, rower.getMeasurement(), gym.progress);
 
         if (event == Event.REJECTED) {
-            Toast.makeText(this, R.string.rowing_measurement_rejected, Toast.LENGTH_LONG).show();
-            gym.deselect();
+            // Do not discard the workout on a single bad measurement. The
+            // session measurement already clamps and rebases counters.
+            Log.w(Coxswain.TAG, "measurement rejected");
         } else if (event == Event.PROGRAM_FINISHED && endWorkout.get() == true) {
             Toast.makeText(this, R.string.rowing_program_finished, Toast.LENGTH_LONG).show();
             gym.deselect();
@@ -222,10 +230,22 @@ public class GymService extends Service implements Gym.Listener, Rower.Callback,
             Coxswain.initNotification(GymService.this, builder, "Gym");
 
             PendingIntent intent = PendingIntent.getService(getApplicationContext(), 0,
-                    createIntent(getApplicationContext(), CONNECTOR_NONE), PendingIntent.FLAG_UPDATE_CURRENT);
-            builder.addAction(0, getString(R.string.gym_notification_disconnect),intent);
+                    createIntent(getApplicationContext(), CONNECTOR_NONE),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            builder.addAction(0, getString(R.string.gym_notification_disconnect), intent);
 
-            startForeground(NOTIFICATION_ID, builder.build());
+            // Start as a data-sync service first: connectedDevice requires the
+            // BLE/USB permission to be granted already. We switch the type when
+            // the rower actually connects.
+            startForegroundCompat(builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        }
+
+        private void startForegroundCompat(Notification notification, int type) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, type);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
         }
 
         public void connected() {
@@ -237,10 +257,23 @@ public class GymService extends Service implements Gym.Listener, Rower.Callback,
                 return;
             }
 
-            builder.setContentIntent(PendingIntent.getActivity(service, 1, new Intent(service, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT));
+            builder.setContentIntent(PendingIntent.getActivity(service, 1,
+                    new Intent(service, MainActivity.class),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             builder.setContentText(text);
             builder.setProgress(0, 0, false);
             builder.setOnlyAlertOnce(true);
+
+            // The BLE/USB permission is granted by now - upgrade the foreground
+            // service type from dataSync to connectedDevice.
+            if (connectedDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    startForeground(NOTIFICATION_ID, builder.build(),
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+                } catch (SecurityException ex) {
+                    Log.w(Coxswain.TAG, "cannot use connectedDevice foreground type", ex);
+                }
+            }
 
             notificationManager.notify(NOTIFICATION_ID, builder.build());
 
@@ -264,7 +297,9 @@ public class GymService extends Service implements Gym.Listener, Rower.Callback,
                 return;
             }
 
-            builder.setContentIntent(PendingIntent.getActivity(service, 1, new Intent(service, WorkoutActivity.class), PendingIntent.FLAG_UPDATE_CURRENT));
+            builder.setContentIntent(PendingIntent.getActivity(service, 1,
+                    new Intent(service, WorkoutActivity.class),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             builder.setContentText(text);
             builder.setProgress(100, progress, false);
             builder.setOnlyAlertOnce(text.equals(this.text));
