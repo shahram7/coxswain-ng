@@ -1,3 +1,6 @@
+9.0.9
+ - "Compact workouts" now supports 0 = never, with a warning that it deletes graphs
+
 9.0.8
  - added Settings → Data → "Import old Coxswain database" with a file picker
  - added all-time totals to the Performance tab

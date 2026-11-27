@@ -93,10 +93,10 @@ https://shahram7.github.io/coxswain-ng/privacy.html
 ## What's new (release notes)
 
 ```text
-9.0.8
+9.0.9
 • Import old Coxswain database from Settings → Data (file picker).
 • All-time totals in the Performance tab.
-• Graphs kept for 10 years by default.
+• Compact workouts can be disabled with 0 (keeps all graphs).
 • AMOLED black option for dark theme.
 • Fullscreen workout option.
 ```

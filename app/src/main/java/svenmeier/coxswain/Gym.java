@@ -165,8 +165,12 @@ public class Gym {
      */
     public void compact(int count) {
         // Keep graphs for a long time; the old app's 180-day default silently
-        // deleted the detailed data of older workouts.
+        // deleted the detailed data of older workouts. A value of 0 disables
+        // compaction completely.
         int days = Preference.getInt(context, R.string.preference_compact).fallback(3650).get();
+        if (days <= 0) {
+            return;
+        }
         Calendar calendar = Calendar.getInstance();
         calendar.add(Calendar.DATE, -days);
         Workout workout = new Workout();

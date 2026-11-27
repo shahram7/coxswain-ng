@@ -311,7 +311,7 @@
 
     <string name="preference_compact" translatable="false">preference_compact</string>
     <string name="preference_compact_title">Compact workouts</string>
-    <string name="preference_compact_summary">Compact workouts after %s days</string>
+    <string name="preference_compact_summary">Compact workouts after %s days\n(0 = never; compaction deletes older graphs)</string>
 
     <string name="preference_import_old" translatable="false">preference_import_old</string>
     <string name="preference_import_old_title">Import old Coxswain database</string>
