@@ -4,6 +4,9 @@
     <color name="primary_dark">#ff1547ad</color>
     <color name="accent">#FFEEBB00</color>
 
+    <!-- true black for AMOLED screens -->
+    <color name="amoled_black">#ff000000</color>
+
     <color name="chart_value">#ffffffff</color>
     <color name="chart1">#ff50a9ff</color>
     <color name="chart2">#ffc3a0ff</color>

@@ -45,7 +45,11 @@ public class AbstractActivity extends AppCompatActivity {
 
     protected Preference<Boolean> darkTheme;
 
+    protected Preference<Boolean> amoledTheme;
+
     private boolean darkWhenCreated;
+
+    private boolean amoledWhenCreated;
 
     private BroadcastReceiver closePictureInPicture = new BroadcastReceiver() {
         @Override
@@ -61,9 +65,13 @@ public class AbstractActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         darkTheme = Preference.getBoolean(this, R.string.preference_theme_dark);
+        amoledTheme = Preference.getBoolean(this, R.string.preference_theme_amoled);
+
         darkWhenCreated = darkTheme.get();
+        amoledWhenCreated = amoledTheme.get();
+
         if (darkWhenCreated) {
-            setTheme(R.style.DarkTheme);
+            setTheme(amoledWhenCreated ? R.style.BlackTheme : R.style.DarkTheme);
         }
 
         super.onCreate(savedInstanceState);
@@ -187,17 +195,19 @@ public class AbstractActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
 
-        if (darkTheme.get() != darkWhenCreated) {
+        if (darkTheme.get() != darkWhenCreated || amoledTheme.get() != amoledWhenCreated) {
             recreate();
             return;
         }
 
-        darkTheme.listen(new Preference.OnChangeListener() {
+        Preference.OnChangeListener recreate = new Preference.OnChangeListener() {
             @Override
             public void onChanged() {
                 recreate();
             }
-        });
+        };
+        darkTheme.listen(recreate);
+        amoledTheme.listen(recreate);
 
         if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.N){
             String action = "close_picture_in_picture";
@@ -213,6 +223,7 @@ public class AbstractActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         darkTheme.listen(null);
+        amoledTheme.listen(null);
 
         if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.N){
             LocalBroadcastManager broadcasts = LocalBroadcastManager.getInstance(this);

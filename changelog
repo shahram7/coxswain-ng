@@ -1,3 +1,6 @@
+9.0.6
+ - added an AMOLED black option for dark theme (true black background)
+
 9.0.5
  - workout keeps the status bar visible by default (clock, battery, notifications)
  - added an optional "Fullscreen workout" setting to hide the system bars

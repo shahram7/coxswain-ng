@@ -219,6 +219,10 @@
     <string name="preference_theme_dark_title">Dark theme</string>
     <string name="preference_theme_dark_summary">Use a dark theme</string>
 
+    <string name="preference_theme_amoled" translatable="false">preference_theme_amoled</string>
+    <string name="preference_theme_amoled_title">AMOLED black</string>
+    <string name="preference_theme_amoled_summary">Use true black for OLED screens (requires dark theme)</string>
+
     <string name="preference_picture_in_picture" translatable="false">
         preference_picture_in_picture
     </string>

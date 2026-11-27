@@ -93,9 +93,9 @@ https://shahram7.github.io/coxswain-ng/privacy.html
 ## What's new (release notes)
 
 ```text
-9.0.5
+9.0.6
+• New AMOLED black option for dark theme (true black background).
 • Workout keeps the status bar visible by default.
 • Optional Fullscreen workout setting.
-• Toolbar and menu stay below the status bar.
 • Privacy policy link in Settings.
 ```

@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.UUID;
 
 import propoid.ui.list.GenericRecyclerAdapter;
+import propoid.util.content.Preference;
 import svenmeier.coxswain.R;
 
 public class BluetoothActivity extends AppCompatActivity implements CompoundButton.OnCheckedChangeListener {
@@ -71,6 +72,12 @@ public class BluetoothActivity extends AppCompatActivity implements CompoundButt
 
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
+		if (Preference.getBoolean(this, R.string.preference_theme_dark).get()) {
+			setTheme(Preference.getBoolean(this, R.string.preference_theme_amoled).get()
+					? R.style.DialogThemeBlack
+					: R.style.DialogThemeDark);
+		}
+
 		super.onCreate(savedInstanceState);
 
 		setFinishOnTouchOutside(false);
