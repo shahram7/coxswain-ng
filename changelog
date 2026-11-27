@@ -1,3 +1,6 @@
+9.0.7
+ - one-time import of the original Coxswain database (workouts, graphs, programs)
+
 9.0.6
  - added an AMOLED black option for dark theme (true black background)
 

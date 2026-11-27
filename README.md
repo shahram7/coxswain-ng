@@ -6,7 +6,7 @@ such as the **Kettler AquaRower 700** (the same FluidRower-family FTMS console).
 
 - App name: **coxswain-ng**
 - Application ID: **com.shahram7.coxswain**
-- Version: **9.0.6** (`versionCode 906`)
+- Version: **9.0.7** (`versionCode 907`)
 - Minimum Android: **8.0** (API 26)
 - Target Android: **16** (API 36)
 
@@ -85,6 +85,19 @@ baseline logic is used automatically.
 The firmware file `Aomei00_dfu_202302232302.zip` is a Nordic nRF52 Secure DFU package for the
 BLE module, not the Android app. Flashing it is optional and should only be done with the exact
 module/board revision. The app-side compatibility does not require a firmware update.
+
+## Migrating from the original Coxswain
+
+The original app stores its database in public storage as `/sdcard/coxswain/gym`.
+To migrate all workouts, graphs, programs and segments (recommended over TCX import):
+
+1. Place the old `gym` file at:
+   `Android/data/com.shahram7.coxswain/files/coxswain/import-old-gym`
+2. Start coxswain-ng once.
+3. The app copies the database into its internal storage, removes the import file,
+   and opens the old history.
+
+This is a one-time import. The old app and its database remain untouched.
 
 ## Trace / diagnostics
 
