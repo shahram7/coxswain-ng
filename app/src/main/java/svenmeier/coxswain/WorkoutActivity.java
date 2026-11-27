@@ -74,6 +74,8 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 
 	private Gym gym;
 
+	private boolean immersive;
+
 	private Runnable finisher = new Finish();
 
 	private BindingView.PaceBoat paceBoat;
@@ -89,20 +91,23 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 	private Runnable returnToLeanBack = new Runnable() {
 		@Override
 		public void run() {
-			enterFullscreen();
+			if (immersive) {
+				enterFullscreen();
+			}
 		}
 	};
 
 	@Override
 	protected boolean applyTopInset() {
-		// The workout is immersive; do not reserve space for the status bar.
-		return false;
+		// In normal mode the status bar remains visible and the workout
+		// content is inset below it. In immersive mode only the camera
+		// cutout is reserved.
+		return !immersive;
 	}
 
 	@Override
 	protected boolean applyBottomInset() {
-		// The workout is immersive; do not reserve space for the navigation bar.
-		return false;
+		return !immersive;
 	}
 
 	@Override
@@ -110,13 +115,17 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 
 		gym = Gym.instance(this);
 
+		immersive = Preference.getBoolean(this, R.string.preference_workout_fullscreen).get();
+
 		super.onCreate(savedInstanceState);
 
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
 				WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
 				WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
 				WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-		enterFullscreen();
+		if (immersive) {
+			enterFullscreen();
+		}
 		getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(this);
 
 		setContentView(R.layout.layout_workout);
@@ -124,6 +133,12 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 		segmentsView.setData(new SegmentsData(gym.program));
 		progressView = findViewById(R.id.workout_progress);
 		gridView = findViewById(R.id.workout_grid);
+
+		if (immersive) {
+			enterFullscreen();
+		} else {
+			exitFullscreen();
+		}
 
 		writeToGrid();
 	}
@@ -247,7 +262,11 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 	protected void onResume() {
 		super.onResume();
 
-		enterFullscreen();
+		if (immersive) {
+			enterFullscreen();
+		} else {
+			exitFullscreen();
+		}
 	}
 
 	@Override
@@ -255,7 +274,11 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 		super.onWindowFocusChanged(hasFocus);
 
 		if (hasFocus) {
-			enterFullscreen();
+			if (immersive) {
+				enterFullscreen();
+			} else {
+				exitFullscreen();
+			}
 		}
 	}
 
@@ -274,7 +297,23 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 
 		controller.setSystemBarsBehavior(
 				WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+		controller.setAppearanceLightStatusBars(false);
+		controller.setAppearanceLightNavigationBars(false);
 		controller.hide(WindowInsetsCompat.Type.systemBars());
+	}
+
+	private void exitFullscreen() {
+		WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
+		WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
+				getWindow(), getWindow().getDecorView());
+
+		boolean dark = (getResources().getConfiguration().uiMode
+				& Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+
+		controller.setAppearanceLightStatusBars(!dark);
+		controller.setAppearanceLightNavigationBars(!dark);
+		controller.show(WindowInsetsCompat.Type.systemBars());
 	}
 
 	@Override
@@ -311,7 +350,9 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 
 	@Override
 	public void onSystemUiVisibilityChange(int visibility) {
-		leanBack(true);
+		if (immersive) {
+			leanBack(true);
+		}
 	}
 
 	private void updateBindings(Measurement measurement) {
@@ -376,6 +417,10 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 	}
 
 	private void leanBack(boolean yes) {
+		if (!immersive) {
+			return;
+		}
+
 		if (yes) {
 			getWindow().getDecorView().postDelayed(returnToLeanBack, 3000);
 		} else {

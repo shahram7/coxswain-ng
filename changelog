@@ -1,3 +1,8 @@
+9.0.5
+ - workout keeps the status bar visible by default (clock, battery, notifications)
+ - added an optional "Fullscreen workout" setting to hide the system bars
+ - privacy policy link in Settings
+
 9.0.4
  - added a privacy policy link in Settings
 

@@ -3,7 +3,7 @@
 Everything that can be prepared from the code side is ready:
 
 - Release AAB: `app/build/outputs/bundle/release/app-release.aab`
-- Signed APK for direct install: `coxswain-ng-9.0.4.apk`
+- Signed APK for direct install: `coxswain-ng-9.0.5.apk`
 - Privacy policy page: `docs/privacy.html`
 - Store listing text: `play-store/listing.md`
 - Data safety answers: `play-store/data-safety.md`
@@ -110,8 +110,8 @@ If you prefer, any public HTTPS URL with the same content is acceptable.
 
 ## Versioning
 
-Every Play upload needs a higher `versionCode`. It is currently `904`
-(`versionName 9.0.4`) in `gradle.properties`. Bump both before each upload:
+Every Play upload needs a higher `versionCode`. It is currently `905`
+(`versionName 9.0.5`) in `gradle.properties`. Bump both before each upload:
 
 ```properties
 coxswain-versionCode=905

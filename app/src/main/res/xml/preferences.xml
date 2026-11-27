@@ -88,6 +88,13 @@
         />
 
         <CheckBoxPreference
+            android:key="@string/preference_workout_fullscreen"
+            android:title="@string/preference_workout_fullscreen_title"
+            android:summary="@string/preference_workout_fullscreen_summary"
+            android:defaultValue="false"
+        />
+
+        <CheckBoxPreference
             android:key="@string/preference_numbers_arabic"
             android:title="@string/preference_numbers_arabic_title"
             android:summary="@string/preference_numbers_arabic_summary"

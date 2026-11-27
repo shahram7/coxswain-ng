@@ -225,6 +225,10 @@
     <string name="preference_picture_in_picture_title">Picture-in-picture</string>
     <string name="preference_picture_in_picture_summary">Show workout as picture-in-picture</string>
 
+    <string name="preference_workout_fullscreen" translatable="false">preference_workout_fullscreen</string>
+    <string name="preference_workout_fullscreen_title">Fullscreen workout</string>
+    <string name="preference_workout_fullscreen_summary">Hide the status and navigation bars while rowing</string>
+
     <string name="preference_numbers_arabic" translatable="false">preference_numbers_arabic</string>
     <string name="preference_numbers_arabic_title">Numbers</string>
     <string name="preference_numbers_arabic_summary">Use Arabic numbers</string>
