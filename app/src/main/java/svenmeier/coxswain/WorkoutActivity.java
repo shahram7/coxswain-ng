@@ -26,6 +26,9 @@ import android.view.View;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.gridlayout.widget.GridLayout;
 
 import java.util.ArrayList;
@@ -69,13 +72,6 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 			ValueBinding.DELTA_DISTANCE,
 			ValueBinding.STROKE_RATE);
 
-	private static final int LEAN_BACK =
-			View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-					View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-					View.SYSTEM_UI_FLAG_FULLSCREEN |
-					View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-					View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-
 	private Gym gym;
 
 	private Runnable finisher = new Finish();
@@ -93,9 +89,21 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 	private Runnable returnToLeanBack = new Runnable() {
 		@Override
 		public void run() {
-			getWindow().getDecorView().setSystemUiVisibility(LEAN_BACK);
+			enterFullscreen();
 		}
 	};
+
+	@Override
+	protected boolean applyTopInset() {
+		// The workout is immersive; do not reserve space for the status bar.
+		return false;
+	}
+
+	@Override
+	protected boolean applyBottomInset() {
+		// The workout is immersive; do not reserve space for the navigation bar.
+		return false;
+	}
 
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -108,7 +116,7 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 				WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
 				WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
 				WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-		getWindow().getDecorView().setSystemUiVisibility(LEAN_BACK);
+		enterFullscreen();
 		getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(this);
 
 		setContentView(R.layout.layout_workout);
@@ -236,10 +244,37 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 	}
 
 	@Override
+	protected void onResume() {
+		super.onResume();
+
+		enterFullscreen();
+	}
+
+	@Override
+	public void onWindowFocusChanged(boolean hasFocus) {
+		super.onWindowFocusChanged(hasFocus);
+
+		if (hasFocus) {
+			enterFullscreen();
+		}
+	}
+
+	@Override
 	protected void onStop() {
 		gym.removeListener(this);
 
 		super.onStop();
+	}
+
+	private void enterFullscreen() {
+		WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
+		WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
+				getWindow(), getWindow().getDecorView());
+
+		controller.setSystemBarsBehavior(
+				WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+		controller.hide(WindowInsetsCompat.Type.systemBars());
 	}
 
 	@Override

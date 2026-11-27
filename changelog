@@ -1,3 +1,8 @@
+9.0.3
+ - workout screen is now truly fullscreen (status/navigation bars hidden)
+ - camera cutout is respected in fullscreen
+ - trace sharing shows a helpful message if the trace is still empty
+
 9.0.2
  - fixed toolbar being drawn behind the status bar on Android 15+ (edge-to-edge)
  - toolbar overflow menu is now reachable again

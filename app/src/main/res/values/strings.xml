@@ -349,12 +349,12 @@
 
     <string name="preference_hardware_trace" translatable="false">preference_hardware_trace</string>
     <string name="preference_hardware_trace_title">Trace</string>
-    <string name="preference_hardware_trace_summary">Write rower trace</string>
+    <string name="preference_hardware_trace_summary">Write rower trace (reconnect the rower after enabling)</string>
 
     <string name="preference_hardware_trace_share" translatable="false">preference_hardware_trace_share</string>
     <string name="preference_hardware_trace_share_title">Share trace</string>
     <string name="preference_hardware_trace_share_summary">Share the last rower trace file</string>
-    <string name="preference_hardware_trace_share_missing">No trace file found</string>
+    <string name="preference_hardware_trace_share_missing">No trace yet. Enable Trace, reconnect the rower, row for a minute, then share.</string>
 
     <string name="preference_hardware_log" translatable="false">preference_hardware_log</string>
     <string name="preference_hardware_log_title">Log</string>

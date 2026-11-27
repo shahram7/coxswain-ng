@@ -120,7 +120,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         File dir = Coxswain.getExternalFilesDir(getContext());
         File file = new File(dir, FileTrace.TRACE_FILE);
 
-        if (!file.exists()) {
+        if (!file.exists() || file.length() == 0) {
             Toast.makeText(getContext(), R.string.preference_hardware_trace_share_missing, Toast.LENGTH_LONG).show();
             return;
         }

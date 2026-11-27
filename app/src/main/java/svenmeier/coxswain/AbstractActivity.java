@@ -97,18 +97,44 @@ public class AbstractActivity extends AppCompatActivity {
      * navigation bar. Android 15/16 enforce edge-to-edge, so without this the
      * overflow menu can end up behind the status bar.
      */
+    /**
+     * Fullscreen activities override this to draw below the status bar.
+     */
+    protected boolean applyTopInset() {
+        return true;
+    }
+
+    /**
+     * Fullscreen activities override this to draw below the navigation bar.
+     */
+    protected boolean applyBottomInset() {
+        return true;
+    }
+
     private void applyWindowInsets() {
         final View root = findViewById(android.R.id.content);
         final View toolbar = findViewById(R.id.toolbar);
 
         if (root != null) {
             ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
-                Insets bars = windowInsets.getInsets(
-                        WindowInsetsCompat.Type.systemBars()
-                                | WindowInsetsCompat.Type.displayCutout());
+                Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+                Insets cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout());
 
-                int top = (toolbar == null) ? bars.top : 0;
-                view.setPadding(bars.left, top, bars.right, bars.bottom);
+                boolean fullscreen = !applyTopInset() || !applyBottomInset();
+
+                int left = fullscreen ? cutout.left : bars.left;
+                int top;
+                if (fullscreen) {
+                    // Keep the physical camera cutout clear, but do not reserve
+                    // the status bar - it is hidden in the workout screen.
+                    top = cutout.top;
+                } else {
+                    top = (toolbar == null) ? bars.top : 0;
+                }
+                int right = fullscreen ? cutout.right : bars.right;
+                int bottom = fullscreen ? cutout.bottom : (applyBottomInset() ? bars.bottom : 0);
+
+                view.setPadding(left, top, right, bottom);
 
                 return windowInsets;
             });
