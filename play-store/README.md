@@ -59,12 +59,15 @@ Use `play-store/listing.md` for:
 - Contact email
 - Privacy policy URL
 
-Assets:
+Assets already prepared in this folder:
 
-- App icon: 512 × 512 PNG (use `doc/google-play/hi-res-icon.png` or a new fork icon)
-- Feature graphic: 1024 × 500 PNG
-- Phone screenshots: at least 2 (main screen, workout screen, settings)
-- Optional: 7-inch and 10-inch tablet screenshots
+- `app-icon-512.png` — 512 × 512 app icon
+- `feature-graphic.png` — 1024 × 500 feature graphic
+- `screenshots/01-main.png` — main program list
+- `screenshots/02-workout.png` — fullscreen workout
+- `screenshots/03-settings.png` — settings / hardware
+
+You can replace the icon and screenshots with your own branding later.
 
 ### 4. App content
 
