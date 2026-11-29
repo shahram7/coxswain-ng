@@ -35,6 +35,9 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentStatePagerAdapter;
@@ -80,10 +83,13 @@ public class MainActivity extends AbstractActivity {
 
         setContentView(R.layout.layout_main);
 
+        applyStatusBarInset();
+
         onNewIntent(getIntent());
 
         pager = (ViewPager) findViewById(R.id.main_pager);
         pager.setAdapter(new MainAdapter(getSupportFragmentManager()));
+        pager.setOffscreenPageLimit(2);
 
         TabLayout tabLayout = (TabLayout)findViewById(R.id.tabs);
         tabLayout.setupWithViewPager(pager);
@@ -107,6 +113,34 @@ public class MainActivity extends AbstractActivity {
                 finishWorkout();
             }
         });
+    }
+
+    @Override
+    protected boolean applyToolbarStatusBarInset() {
+        // The status bar is reserved by main_status_bar above the scrolling app bar.
+        return false;
+    }
+
+    private void applyStatusBarInset() {
+        final View statusBar = findViewById(R.id.main_status_bar);
+        if (statusBar == null) {
+            return;
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(statusBar, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.statusBars()
+                            | WindowInsetsCompat.Type.displayCutout());
+
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params.height != bars.top) {
+                params.height = bars.top;
+                view.setLayoutParams(params);
+            }
+
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(statusBar);
     }
 
     private void requestNotificationPermission() {

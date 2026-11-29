@@ -6,7 +6,7 @@ such as the **Kettler AquaRower 700** (the same FluidRower-family FTMS console).
 
 - App name: **coxswain-ng**
 - Application ID: **com.shahram7.coxswain**
-- Version: **9.0.9** (`versionCode 909`)
+- Version: **9.2.0** (`versionCode 912`)
 - Minimum Android: **8.0** (API 26)
 - Target Android: **16** (API 36)
 
@@ -26,6 +26,7 @@ alongside the original `svenmeier.coxswain` app without uninstalling it.
 - Finish & save / Discard actions.
 - Resistance level display, plus average power/stroke rate/pace parsing.
 - "Share trace" action for sending a rower trace.
+- Optional sync: Health Connect, Intervals.icu and Concept2 Logbook. Completed workouts can be written automatically after each workout, or uploaded manually.
 - Self-contained build: the `propoid` library is bundled in `propoid/`.
 
 ## Building
@@ -64,6 +65,9 @@ The signed APK is written to:
 app/build/outputs/apk/release/app-release.apk
 ```
 
+> GitHub releases: attach only the signed APK. Do not attach the AAB — it is
+> only for uploading to the Google Play Console.
+
 Install it with:
 
 ```bash
@@ -72,6 +76,25 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 > The keystore and `keystore.properties` are intentionally ignored by Git. Back them up:
 > Android will not install an update signed with a different key.
+
+## Sync
+
+Sync is optional and off by default. Open **Settings → Sync** to connect a service:
+
+- **Health Connect** — write-only access to exercise sessions, distance, calories,
+  heart rate, speed and power.
+- **Intervals.icu** — paste your personal API key from
+  https://intervals.icu/settings (Developer Settings).
+- **Concept2 Logbook** — paste your personal token from
+  https://log.concept2.com/profile → Edit Profile → Applications → Concept2 Logbook API
+  integration.
+
+API keys and tokens are stored in the app's private storage and can be removed with
+**Disconnect**. Workouts are uploaded only to the services you enable.
+
+> Concept2 requires applications that write results to use their development server and
+> get approval before using the live API. The personal-token path is intended for
+> personal use; if Concept2 rejects a write, contact ranking@concept2.com.
 
 ## Rower compatibility
 

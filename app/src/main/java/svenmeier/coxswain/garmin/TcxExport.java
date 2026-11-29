@@ -1,10 +1,8 @@
 package svenmeier.coxswain.garmin;
 
-import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Process;
 import android.util.Log;
@@ -22,8 +20,14 @@ import java.io.InputStreamReader;
 import java.io.Writer;
 import java.nio.charset.Charset;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import propoid.db.Match;
+import propoid.db.aspect.Row;
 import propoid.util.content.Preference;
 import svenmeier.coxswain.Coxswain;
 import svenmeier.coxswain.Gym;
@@ -39,7 +43,7 @@ public class TcxExport extends Export<Workout> {
 
 	public static final String SUFFIX = ".tcx";
 
-	private Handler handler = new Handler();
+	protected final Handler handler = new Handler();
 
 	private final Gym gym;
 
@@ -48,32 +52,43 @@ public class TcxExport extends Export<Workout> {
     public TcxExport(Context context) {
 		super(context.getApplicationContext());
 
-		this.handler = new Handler();
-
 		this.gym = Gym.instance(context);
 	}
 
 	@Override
 	public void start(Workout workout, boolean automatic) {
+		start(Collections.singletonList(workout), automatic);
+	}
+
+	@Override
+	public void start(List<Workout> workouts, boolean automatic) {
 
 	    this.automatic = automatic;
 
-		new Writing(workout);
+		new Writing(workouts);
 	}
 
 	@UiThread
-	protected void onWritten(File file) {
-		Toast.makeText(context, String.format(context.getString(R.string.garmin_export_finished), file.getAbsolutePath()), Toast.LENGTH_LONG).show();
+	protected void onWritten(List<File> files) {
+		if (files.isEmpty()) {
+			Toast.makeText(context, context.getString(R.string.garmin_export_failed), Toast.LENGTH_LONG).show();
+		} else if (files.size() == 1) {
+			Toast.makeText(context, String.format(context.getString(R.string.garmin_export_finished), files.get(0).getAbsolutePath()), Toast.LENGTH_LONG).show();
+		} else {
+			Toast.makeText(context, context.getString(R.string.garmin_export_finished_multiple, files.size(), files.get(0).getParent()), Toast.LENGTH_LONG).show();
+		}
 	}
 
 	private class Writing extends PermissionBlock implements Runnable {
 
-		private final Workout workout;
+		private final List<Workout> workouts;
 
-		public Writing(Workout workout) {
+		private final Set<String> fileNames = new HashSet<>();
+
+		public Writing(List<Workout> workouts) {
 			super(context);
 
-			this.workout = workout;
+			this.workouts = workouts;
 
 			// App-specific external storage needs no runtime permission.
 			onPermissionsApproved();
@@ -94,29 +109,39 @@ public class TcxExport extends Export<Workout> {
 			toast(context.getString(R.string.garmin_export_starting));
 			Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
 
-			Match<Snapshot> snapshots = gym.getSnapshots(workout);
+			final List<File> files = new ArrayList<>();
 
-			final File file;
-			try {
-				file = write(snapshots);
-			} catch (IOException e) {
-				Log.e(Coxswain.TAG, "export failed", e);
+			for (Workout workout : workouts) {
+				Match<Snapshot> snapshots = gym.getSnapshots(workout);
+
+				File file;
+				try {
+					file = write(workout, snapshots);
+				} catch (Exception e) {
+					Log.e(Coxswain.TAG, "export failed", e);
+					continue;
+				}
+
+				files.add(file);
+
+				// input media so file can be found via MTB
+				context.sendBroadcast(new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(file)));
+			}
+
+			if (files.isEmpty()) {
 				toast(context.getString(R.string.garmin_export_failed));
 				return;
 			}
 
-			// input media so file can be found via MTB
-			context.sendBroadcast(new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(file)));
-
 			handler.post(new Runnable() {
 				@Override
 				public void run() {
-					onWritten(file);
+					onWritten(files);
 				}
 			});
 		}
 
-		public String getFileName() {
+		public String getFileName(Workout workout) {
 			StringBuilder name = new StringBuilder();
 
 			name.append(new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss").format(workout.start.get()));
@@ -127,12 +152,18 @@ public class TcxExport extends Export<Workout> {
 			return name.toString();
 		}
 
-		private File write(Match<Snapshot> snapshots) throws IOException {
+		private File write(Workout workout, Match<Snapshot> snapshots) throws IOException {
 			File dir = Coxswain.getExternalFilesDir(context);
 			dir.mkdirs();
 			dir.setReadable(true, false);
 
-			File file = new File(dir, getFileName());
+			String name = getFileName(workout);
+			if (!fileNames.add(name)) {
+				name = name.replaceFirst("\\.tcx$", "_" + Row.getID(workout) + ".tcx");
+				fileNames.add(name);
+			}
+
+			File file = new File(dir, name);
 
 			Writer writer = new BufferedWriter(new FileWriter(file));
 			try {

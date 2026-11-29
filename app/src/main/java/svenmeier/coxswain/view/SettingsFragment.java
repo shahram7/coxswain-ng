@@ -18,13 +18,20 @@ package svenmeier.coxswain.view;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.InputType;
+import android.text.format.DateUtils;
 import android.util.Log;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.preference.CheckBoxPreference;
 import androidx.preference.Preference;
@@ -39,11 +46,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import svenmeier.coxswain.Coxswain;
 import svenmeier.coxswain.Gym;
 import svenmeier.coxswain.R;
 import svenmeier.coxswain.io.Export;
+import svenmeier.coxswain.io.health.HealthConnectBridge;
+import svenmeier.coxswain.io.sync.Concept2Client;
+import svenmeier.coxswain.io.sync.IntervalsClient;
+import svenmeier.coxswain.io.sync.SyncManager;
 import svenmeier.coxswain.rower.FileTrace;
 import svenmeier.coxswain.view.preference.ResultPreference;
 
@@ -53,9 +65,78 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private Map<ResultPreference, Integer> requestCodes = new HashMap<>();
 
+    private Preference healthConnectPreference;
+
+    private Preference intervalsPreference;
+
+    private Preference concept2Preference;
+
+    private ActivityResultLauncher<Set<String>> healthConnectLauncher;
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        healthConnectLauncher = registerForActivityResult(
+                HealthConnectBridge.createPermissionContract(),
+                granted -> {
+                    Context context = getContext();
+                    if (context == null) {
+                        return;
+                    }
+
+                    boolean connected = granted != null
+                            && granted.containsAll(HealthConnectBridge.requiredPermissions());
+
+                    SyncManager.setHealthConnectConnected(context, connected);
+
+                    Toast.makeText(context,
+                            connected ? R.string.health_connect_connected_toast
+                                    : R.string.health_connect_permissions_denied,
+                            Toast.LENGTH_LONG).show();
+
+                    refreshHealthConnect();
+                });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        refreshHealthConnect();
+        refreshSyncProviders();
+    }
+
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.preferences, rootKey);
+
+        healthConnectPreference = findPreference(getString(R.string.preference_sync_health_connect));
+        healthConnectPreference.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+            @Override
+            public boolean onPreferenceClick(Preference preference) {
+                openHealthConnect();
+                return true;
+            }
+        });
+
+        intervalsPreference = findPreference(getString(R.string.preference_sync_intervals));
+        intervalsPreference.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+            @Override
+            public boolean onPreferenceClick(Preference preference) {
+                openSyncProvider(SyncManager.INTERVALS);
+                return true;
+            }
+        });
+
+        concept2Preference = findPreference(getString(R.string.preference_sync_concept2));
+        concept2Preference.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+            @Override
+            public boolean onPreferenceClick(Preference preference) {
+                openSyncProvider(SyncManager.CONCEPT2);
+                return true;
+            }
+        });
 
         Preference bindings = findPreference(getString(R.string.preference_workout_bindings_reset));
         bindings.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
@@ -208,6 +289,418 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         intent.putExtra(Intent.EXTRA_SUBJECT, file.getName());
 
         startActivity(Intent.createChooser(intent, getString(R.string.preference_hardware_trace_share_title)));
+    }
+
+    private void refreshHealthConnect() {
+        if (healthConnectPreference == null) {
+            return;
+        }
+
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        int status = HealthConnectBridge.sdkStatus(context);
+        if (status == HealthConnectBridge.STATUS_UNAVAILABLE) {
+            healthConnectPreference.setSummary(R.string.preference_sync_health_connect_unavailable);
+            return;
+        }
+        if (status == HealthConnectBridge.STATUS_UPDATE_REQUIRED) {
+            healthConnectPreference.setSummary(R.string.preference_sync_health_connect_update);
+            return;
+        }
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean connected;
+                try {
+                    connected = HealthConnectBridge.hasAllPermissions(context);
+                } catch (Exception ex) {
+                    connected = false;
+                }
+
+                SyncManager.setHealthConnectConnected(context, connected);
+
+                final boolean result = connected;
+                if (getActivity() == null) {
+                    return;
+                }
+                getActivity().runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        updateHealthConnectSummary(result);
+                    }
+                });
+            }
+        }, "health-connect-status").start();
+    }
+
+    private void updateHealthConnectSummary(boolean connected) {
+        if (healthConnectPreference == null) {
+            return;
+        }
+
+        if (!connected) {
+            healthConnectPreference.setSummary(R.string.preference_sync_health_connect_summary);
+            return;
+        }
+
+        long last = SyncManager.getLastSync(getContext(), SyncManager.HEALTH_CONNECT);
+        if (last == 0) {
+            healthConnectPreference.setSummary(R.string.preference_sync_health_connect_never_synced);
+        } else if (!SyncManager.wasLastSyncSuccessful(getContext(), SyncManager.HEALTH_CONNECT)) {
+            healthConnectPreference.setSummary(R.string.preference_sync_health_connect_last_failed);
+        } else {
+            CharSequence relative = DateUtils.getRelativeTimeSpanString(
+                    last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
+            healthConnectPreference.setSummary(
+                    getString(R.string.preference_sync_health_connect_synced, relative));
+        }
+    }
+
+    private void refreshSyncProviders() {
+        updateSyncProviderSummary(intervalsPreference, SyncManager.INTERVALS);
+        updateSyncProviderSummary(concept2Preference, SyncManager.CONCEPT2);
+    }
+
+    private void updateSyncProviderSummary(Preference preference, String provider) {
+        if (preference == null) {
+            return;
+        }
+
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        if (!SyncManager.isConnected(context, provider)) {
+            preference.setSummary(R.string.preference_sync_not_connected);
+            return;
+        }
+
+        long last = SyncManager.getLastSync(context, provider);
+        if (last == 0) {
+            preference.setSummary(R.string.preference_sync_never_synced);
+        } else if (!SyncManager.wasLastSyncSuccessful(context, provider)) {
+            preference.setSummary(R.string.preference_sync_last_failed);
+        } else {
+            CharSequence relative = DateUtils.getRelativeTimeSpanString(
+                    last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
+            preference.setSummary(getString(R.string.preference_sync_connected, relative));
+        }
+    }
+
+    private void openSyncProvider(String provider) {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        if (SyncManager.isConnected(context, provider)) {
+            showSyncDisconnectDialog(provider);
+        } else {
+            showSyncConnectDialog(provider);
+        }
+    }
+
+    private void showSyncConnectDialog(final String provider) {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        int titleRes = providerTitleRes(provider);
+        int messageRes;
+        int hintRes;
+        final String website;
+        if (SyncManager.INTERVALS.equals(provider)) {
+            messageRes = R.string.intervals_connect_message;
+            hintRes = R.string.intervals_key_hint;
+            website = "https://intervals.icu/settings";
+        } else {
+            messageRes = R.string.concept2_connect_message;
+            hintRes = R.string.concept2_token_hint;
+            website = "https://log.concept2.com/profile";
+        }
+
+        EditText input = new EditText(getActivity());
+        input.setSingleLine(true);
+        input.setHint(hintRes);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+
+        FrameLayout container = new FrameLayout(getActivity());
+        int padding = (int) (20 * getResources().getDisplayMetrics().density);
+        container.setPadding(padding, 8, padding, 0);
+        container.addView(input, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        new AlertDialog.Builder(getActivity())
+                .setTitle(titleRes)
+                .setMessage(messageRes)
+                .setView(container)
+                .setPositiveButton(R.string.sync_connect, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String value = input.getText().toString().trim();
+                        if (value.length() == 0) {
+                            Toast.makeText(getContext(), R.string.sync_token_missing, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        validateAndSaveSyncProvider(provider, value);
+                    }
+                })
+                .setNeutralButton(R.string.sync_open_website, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        openWebsite(website);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void validateAndSaveSyncProvider(final String provider, final String value) {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        Toast.makeText(context, R.string.sync_connecting, Toast.LENGTH_SHORT).show();
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (SyncManager.INTERVALS.equals(provider)) {
+                        IntervalsClient.validate(value);
+                    } else {
+                        Concept2Client.validate(value);
+                    }
+                } catch (IntervalsClient.AuthException | Concept2Client.AuthException ex) {
+                    showSyncError(R.string.sync_invalid_token, null);
+                    return;
+                } catch (Exception ex) {
+                    showSyncError(R.string.sync_connection_failed, ex.getMessage());
+                    return;
+                }
+
+                if (SyncManager.INTERVALS.equals(provider)) {
+                    SyncManager.setIntervalsApiKey(context, value);
+                } else {
+                    SyncManager.setConcept2Token(context, value);
+                }
+
+                if (getActivity() == null) {
+                    return;
+                }
+                getActivity().runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(context,
+                                getString(R.string.sync_connected_toast, getString(providerTitleRes(provider))),
+                                Toast.LENGTH_LONG).show();
+                        refreshSyncProviders();
+                    }
+                });
+            }
+        }, "sync-validate").start();
+    }
+
+    private void showSyncDisconnectDialog(final String provider) {
+        int titleRes = SyncManager.INTERVALS.equals(provider)
+                ? R.string.intervals_disconnect_title
+                : R.string.concept2_disconnect_title;
+        int messageRes = SyncManager.INTERVALS.equals(provider)
+                ? R.string.intervals_disconnect_message
+                : R.string.concept2_disconnect_message;
+
+        new AlertDialog.Builder(getActivity())
+                .setTitle(titleRes)
+                .setMessage(messageRes)
+                .setPositiveButton(R.string.sync_disconnect, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        Context context = getContext();
+                        if (context == null) {
+                            return;
+                        }
+                        SyncManager.disconnect(context, provider);
+                        refreshSyncProviders();
+                        Toast.makeText(context,
+                                getString(R.string.sync_disconnected_toast, getString(providerTitleRes(provider))),
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showSyncError(final int messageRes, final String detail) {
+        if (getActivity() == null) {
+            return;
+        }
+        getActivity().runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (getActivity() == null) {
+                    return;
+                }
+                String text = detail == null
+                        ? getString(messageRes)
+                        : getString(messageRes, detail);
+                Toast.makeText(getContext(), text, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private int providerTitleRes(String provider) {
+        return SyncManager.INTERVALS.equals(provider)
+                ? R.string.preference_sync_intervals_title
+                : R.string.preference_sync_concept2_title;
+    }
+
+    private void openWebsite(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception ex) {
+            Toast.makeText(getContext(), R.string.sync_open_website_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openHealthConnect() {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        int status = HealthConnectBridge.sdkStatus(context);
+        if (status == HealthConnectBridge.STATUS_UNAVAILABLE) {
+            showInstallDialog(context, R.string.health_connect_install_message);
+            return;
+        }
+        if (status == HealthConnectBridge.STATUS_UPDATE_REQUIRED) {
+            showInstallDialog(context, R.string.health_connect_update_message);
+            return;
+        }
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean connected;
+                try {
+                    connected = HealthConnectBridge.hasAllPermissions(context);
+                } catch (Exception ex) {
+                    connected = false;
+                }
+
+                final boolean result = connected;
+                if (getActivity() == null) {
+                    return;
+                }
+                getActivity().runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (result) {
+                            showDisconnectDialog();
+                        } else {
+                            requestHealthConnectPermissions();
+                        }
+                    }
+                });
+            }
+        }, "health-connect-click").start();
+    }
+
+    private void requestHealthConnectPermissions() {
+        new AlertDialog.Builder(getActivity())
+                .setTitle(R.string.health_connect_connect_title)
+                .setMessage(R.string.health_connect_connect_message)
+                .setPositiveButton(R.string.health_connect_connect, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        healthConnectLauncher.launch(HealthConnectBridge.requiredPermissions());
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showDisconnectDialog() {
+        new AlertDialog.Builder(getActivity())
+                .setTitle(R.string.health_connect_disconnect_title)
+                .setMessage(R.string.health_connect_disconnect_message)
+                .setPositiveButton(R.string.health_connect_disconnect, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        disconnectHealthConnect();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void disconnectHealthConnect() {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    HealthConnectBridge.revokeAllPermissions(context);
+                } catch (Exception ex) {
+                    Log.w(Coxswain.TAG, "revoking Health Connect permissions failed", ex);
+                }
+
+                SyncManager.setHealthConnectConnected(context, false);
+
+                if (getActivity() == null) {
+                    return;
+                }
+                getActivity().runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(context,
+                                R.string.health_connect_disconnected_toast,
+                                Toast.LENGTH_LONG).show();
+
+                        updateHealthConnectSummary(false);
+
+                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                refreshHealthConnect();
+                            }
+                        }, 2000);
+                    }
+                });
+            }
+        }, "health-connect-disconnect").start();
+    }
+
+    private void showInstallDialog(final Context context, int message) {
+        new AlertDialog.Builder(getActivity())
+                .setTitle(R.string.health_connect_install_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.health_connect_install, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        try {
+                            context.startActivity(new Intent(Intent.ACTION_VIEW,
+                                    Uri.parse("market://details?id=com.google.android.apps.healthdata")));
+                        } catch (Exception ex) {
+                            context.startActivity(new Intent(Intent.ACTION_VIEW,
+                                    Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")));
+                        }
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override

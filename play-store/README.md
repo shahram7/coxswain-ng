@@ -2,12 +2,16 @@
 
 Everything that can be prepared from the code side is ready:
 
-- Release AAB: `app/build/outputs/bundle/release/app-release.aab`
-- Signed APK for direct install: `coxswain-ng-9.0.9.apk`
+- Release AAB: `app/build/outputs/bundle/release/app-release.aab` (Play Console only)
+- Signed APK for direct install: `coxswain-ng-9.2.0.apk`
 - Privacy policy page: `docs/privacy.html`
 - Store listing text: `play-store/listing.md`
 - Data safety answers: `play-store/data-safety.md`
 - Permission declarations: `play-store/permissions.md`
+
+> **GitHub releases:** attach only the signed APK
+> (`coxswain-ng-<version>.apk`). Do not attach the AAB. The AAB is only for
+> uploading to the Google Play Console.
 
 ## What only you can do
 
@@ -81,6 +85,11 @@ You can replace the icon and screenshots with your own branding later.
 - **Data safety**: use `play-store/data-safety.md`.
 - **Health apps**: declare Health & Fitness, not a medical device. Include the medical
   disclaimer from the privacy policy.
+- **Health Connect**: declare the write-only data types Exercise, Distance, Total
+  calories burned, Heart rate, Speed and Power. Use `play-store/permissions.md` for
+  the declaration text. The in-app rationale screen is
+  `HealthConnectRationaleActivity`, and the privacy policy URL must match
+  `docs/privacy.html`.
 - **Government apps**: No.
 - **Financial features**: No.
 - **Permissions**: use `play-store/permissions.md` for the declaration text.
@@ -110,15 +119,17 @@ If you prefer, any public HTTPS URL with the same content is acceptable.
 
 ## Versioning
 
-Every Play upload needs a higher `versionCode`. It is currently `909`
-(`versionName 9.0.9`) in `gradle.properties`. Bump both before each upload:
+Every Play upload needs a higher `versionCode`. It is currently `912`
+(`versionName 9.2.0`) in `gradle.properties`. Bump both before each upload:
 
 ```properties
-coxswain-versionCode=910
-coxswain-versionName=9.1.0
+coxswain-versionCode=913
+coxswain-versionName=9.2.1
 ```
 
 ## Build the AAB yourself
+
+The AAB is only for the Play Console. Do not attach it to a GitHub release.
 
 ```bash
 ./gradlew bundleRelease

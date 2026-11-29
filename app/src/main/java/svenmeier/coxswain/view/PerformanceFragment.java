@@ -42,10 +42,18 @@ import com.github.mikephil.charting.formatter.ValueFormatter;
 
 import java.text.Format;
 import java.text.NumberFormat;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
+import java.time.temporal.WeekFields;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import propoid.ui.list.GenericRecyclerAdapter;
@@ -57,6 +65,7 @@ import svenmeier.coxswain.gym.Workout;
 import svenmeier.coxswain.rower.Distance;
 import svenmeier.coxswain.rower.Energy;
 import svenmeier.coxswain.util.ChartUtils;
+import svenmeier.coxswain.view.charts.HorizontalValueBarChartRenderer;
 
 public class PerformanceFragment extends Fragment implements Gym.Listener {
 
@@ -68,13 +77,11 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
 
     private Preference<TimeUnit> unitPreference;
 
+    private static final int LOADER_PERFORMANCES = 1;
+
     private Performance max = new Performance(-1);
 
-    private List<Performance> pendings = new ArrayList<>();
-
     private Map<Integer, Performance> performances = new HashMap<>();
-
-    private PerformanceLookup lookup;
 
     private RecyclerView chartsView;
 
@@ -83,6 +90,18 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
     private ChartsAdapter adapter;
 
     private TimeUnit unit = TimeUnit.DAY;
+
+    private boolean summaryLoaded;
+
+    private int summaryCount;
+
+    private int summaryDuration;
+
+    private int summaryDistance;
+
+    private int summaryStrokes;
+
+    private int summaryEnergy;
 
     @Override
     public void onAttach(Context context) {
@@ -109,64 +128,45 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
     @Override
     public void changed(Object scope) {
         if (scope == null) {
-            max.reset();
-            pendings.clear();
             performances.clear();
-            adapter.notifyDataSetChanged();
-            updateSummary();
+            max = new Performance(-1);
+            if (adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
+            loadPerformances();
         }
+    }
+
+    private void updateSummary(int count, int duration, int distance, int strokes, int energy) {
+        summaryCount = count;
+        summaryDuration = duration;
+        summaryDistance = distance;
+        summaryStrokes = strokes;
+        summaryEnergy = energy;
+        summaryLoaded = true;
+
+        renderSummary();
+    }
+
+    private void renderSummary() {
+        if (!summaryLoaded || summaryView == null) {
+            return;
+        }
+
+        summaryView.setText(getString(R.string.performance_summary,
+                summaryCount,
+                Distance.m(getContext(), summaryDistance).formatted(),
+                formatSeconds(summaryDuration),
+                String.format(getString(R.string.strokes_count), summaryStrokes),
+                Energy.kcal(getContext(), summaryEnergy).formatted()));
     }
 
     @Override
     public void onResume() {
         super.onResume();
 
-        updateSummary();
-    }
-
-    @Override
-    public void setUserVisibleHint(boolean isVisibleToUser) {
-        super.setUserVisibleHint(isVisibleToUser);
-
-        if (isVisibleToUser) {
-            updateSummary();
-        }
-    }
-
-    private void updateSummary() {
-        if (summaryView == null || gym == null) {
-            return;
-        }
-
-        int count = 0;
-        int duration = 0;
-        int distance = 0;
-        int strokes = 0;
-        int energy = 0;
-
-        List<Workout> workouts = gym.getWorkouts().list();
-        try {
-            for (Workout workout : workouts) {
-                if (!Boolean.TRUE.equals(workout.evaluate.get())) {
-                    continue;
-                }
-
-                count++;
-                duration += workout.duration.get();
-                distance += workout.distance.get();
-                strokes += workout.strokes.get();
-                energy += workout.energy.get();
-            }
-        } finally {
-            workouts.clear();
-        }
-
-        summaryView.setText(getString(R.string.performance_summary,
-                count,
-                Distance.m(getContext(), distance).formatted(),
-                formatSeconds(duration),
-                String.format(getString(R.string.strokes_count), strokes),
-                Energy.kcal(getContext(), energy).formatted()));
+        // reformat with the current unit preferences
+        renderSummary();
     }
 
     @Override
@@ -199,15 +199,24 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
         View root = inflater.inflate(R.layout.layout_performance, container, false);
 
         summaryView = root.findViewById(R.id.performance_summary);
+        renderSummary();
 
         chartsView = root.findViewById(R.id.charts);
         chartsView.setLayoutManager(new LinearLayoutManager(getContext()));
         chartsView.setHasFixedSize(true);
         chartsView.setAdapter(adapter = new ChartsAdapter());
 
-        updateSummary();
+        loadPerformances();
 
         return root;
+    }
+
+    private void loadPerformances() {
+        if (gym == null || !isAdded()) {
+            return;
+        }
+
+        new PerformanceLookup().restartLoader(LOADER_PERFORMANCES, this);
     }
 
     private class ChartsAdapter extends GenericRecyclerAdapter<Long> {
@@ -243,6 +252,8 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
             chartView.getLegend().setEnabled(false);
             chartView.setTouchEnabled(false);
             chartView.setDrawValueAboveBar(false);
+            chartView.setRenderer(new HorizontalValueBarChartRenderer(
+                    chartView, chartView.getAnimator(), chartView.getViewPortHandler()));
 
             chartView.getDescription().setTextSize(DESCRIPTION_TEXT_SIZE);
             chartView.getDescription().setPosition(30, 30);
@@ -339,26 +350,7 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
 
     private Performance getPerformance(int time) {
         Performance performance = this.performances.get(time);
-        if (performance == null) {
-            performance = new Performance(time);
-
-            performances.put(time, performance);
-            pendings.add(performance);
-        }
-
-        checkPending();
-
-        return performance;
-    }
-
-    private void checkPending() {
-        if (pendings.isEmpty() == false && lookup == null) {
-            Performance performance = pendings.get(pendings.size() - 1);
-
-            lookup = new PerformanceLookup(performance, unit.getFrom(performance), unit.getTo(performance));
-            lookup.restartLoader(0, this);
-        }
-
+        return performance == null ? new Performance(time) : performance;
     }
 
     private class Performance {
@@ -373,51 +365,84 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
         public Performance(int time) {
             this.time = time;
         }
-
-        public void reset() {
-            distance = 0;
-            strokes = 0;
-            energy = 0;
-            duration = 0;
-        }
     }
 
+    /**
+     * Loads all workouts once and aggregates them into their time unit. This
+     * makes the maximum (and therefore all bar lengths) stable before any chart
+     * is shown, instead of growing while scrolling through older periods.
+     */
     private class PerformanceLookup extends MatchLookup<Workout> {
 
-        private final Performance pending;
-
-        public PerformanceLookup(Performance pending, long from, long to) {
-            super(gym.getWorkouts(from, to));
-
-            this.pending = pending;
+        public PerformanceLookup() {
+            super(gym.getWorkouts(0L, Long.MAX_VALUE));
         }
 
         @Override
         protected void onLookup(List<Workout> workouts) {
+            Map<Integer, Performance> loaded = new HashMap<>();
+            Performance loadedMax = new Performance(-1);
 
-            // reset in case the lookup is done twice
-            pending.reset();
-            for (Workout workout : workouts) {
-                pending.distance += workout.distance.get();
-                pending.strokes += workout.strokes.get();
-                pending.energy += workout.energy.get();
-                pending.duration += workout.duration.get();
+            int count = 0;
+            int totalDuration = 0;
+            int totalDistance = 0;
+            int totalStrokes = 0;
+            int totalEnergy = 0;
+
+            try {
+                for (Workout workout : workouts) {
+                    int duration = workout.duration.get();
+                    int distance = workout.distance.get();
+                    int strokes = workout.strokes.get();
+                    int energy = workout.energy.get();
+
+                    count++;
+                    totalDuration += duration;
+                    totalDistance += distance;
+                    totalStrokes += strokes;
+                    totalEnergy += energy;
+
+                    Long start = workout.start.get();
+                    if (start == null) {
+                        continue;
+                    }
+
+                    int time = unit.getTime(start);
+                    if (time < 0) {
+                        continue;
+                    }
+
+                    Performance performance = loaded.get(time);
+                    if (performance == null) {
+                        performance = new Performance(time);
+                        loaded.put(time, performance);
+                    }
+
+                    performance.distance += distance;
+                    performance.strokes += strokes;
+                    performance.energy += energy;
+                    performance.duration += duration;
+                }
+            } finally {
+                // recover cursor
+                workouts.clear();
             }
-            max.distance = Math.max(max.distance, pending.distance);
-            max.strokes = Math.max(max.strokes, pending.strokes);
-            max.energy = Math.max(max.energy, pending.energy);
-            max.duration = Math.max(max.duration, pending.duration);
 
-            // no longer pending
-            pendings.remove(pending);
+            for (Performance performance : loaded.values()) {
+                loadedMax.distance = Math.max(loadedMax.distance, performance.distance);
+                loadedMax.strokes = Math.max(loadedMax.strokes, performance.strokes);
+                loadedMax.energy = Math.max(loadedMax.energy, performance.energy);
+                loadedMax.duration = Math.max(loadedMax.duration, performance.duration);
+            }
 
-            adapter.notifyDataSetChanged();
+            performances = loaded;
+            max = loadedMax;
 
-            // recover cursor
-            workouts.clear();
-            
-            lookup = null;
-            checkPending();
+            updateSummary(count, totalDuration, totalDistance, totalStrokes, totalEnergy);
+
+            if (adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
         }
     }
 
@@ -444,6 +469,11 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
                 Calendar calendar = calendar();
                 calendar.add(Calendar.DATE, -performance.time + 1);
                 return calendar.getTimeInMillis();
+            }
+
+            @Override
+            public int getTime(long millis) {
+                return (int) ChronoUnit.DAYS.between(date(millis), today());
             }
 
             @Override
@@ -479,6 +509,11 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
             }
 
             @Override
+            public int getTime(long millis) {
+                return (int) ChronoUnit.WEEKS.between(startOfWeek(date(millis)), startOfWeek(today()));
+            }
+
+            @Override
             public TimeUnit next() {
                 return MONTH;
             }
@@ -511,10 +546,31 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
             }
 
             @Override
+            public int getTime(long millis) {
+                LocalDate workout = date(millis);
+                LocalDate today = today();
+                return (int) ChronoUnit.MONTHS.between(
+                        workout.withDayOfMonth(1), today.withDayOfMonth(1));
+            }
+
+            @Override
             public TimeUnit next() {
                 return DAY;
             }
         };
+
+        private static LocalDate date(long millis) {
+            return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate();
+        }
+
+        private static LocalDate today() {
+            return LocalDate.now(ZoneId.systemDefault());
+        }
+
+        private static LocalDate startOfWeek(LocalDate date) {
+            DayOfWeek firstDay = WeekFields.of(Locale.getDefault()).getFirstDayOfWeek();
+            return date.with(TemporalAdjusters.previousOrSame(firstDay));
+        }
 
         private Calendar calendar = Calendar.getInstance();
 
@@ -533,6 +589,8 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
 
         public abstract long getTo(Performance performance);
 
+        public abstract int getTime(long millis);
+
         public abstract TimeUnit next();
     }
 
@@ -540,10 +598,6 @@ public class PerformanceFragment extends Fragment implements Gym.Listener {
 
         @Override
         public String getBarLabel(BarEntry barEntry) {
-            if (barEntry.getY() < 0.2f) {
-                // prevent label from overlapping into x-axis
-                return "";
-            }
             return barEntry.getData().toString();
         }
     }

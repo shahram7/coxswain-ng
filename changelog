@@ -1,3 +1,23 @@
+9.3.0
+ - multiple selection in the workout tab: long-press or use the toolbar to bulk export, share as ZIP, sync, evaluate or delete workouts
+
+9.2.0
+ - Intervals.icu sync using a personal API key
+ - Concept2 Logbook sync using a personal API token
+ - automatic sync to every connected service after a workout
+ - per-workout sync actions for Intervals.icu and Concept2 Logbook
+ - tokens are stored only in the app's private storage and can be removed with Disconnect
+
+9.1.0
+ - optional Health Connect sync: completed workouts can be written to Android's health store
+ - "Sync after workout" and per-workout "Health Connect" export
+ - sync is opt-in; Health Connect permissions are only requested when you connect
+
+9.0.10
+ - tab bar stays below the status bar when the app bar collapses
+ - performance bars are scaled to the all-time best and stay stable while scrolling
+ - values that do not fit inside a bar are shown to its right in the bar color
+
 9.0.9
  - "Compact workouts" now supports 0 = never, with a warning that it deletes graphs
 

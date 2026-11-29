@@ -1,0 +1,55 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+      xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_selection_cancel"
+        android:title="@string/action_cancel"
+        android:orderInCategory="1"
+        android:icon="@drawable/ic_close_white_24dp"
+        android:visible="false"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_selection_export"
+        android:title="@string/action_export"
+        android:orderInCategory="2"
+        android:icon="@drawable/ic_share_white_24dp"
+        android:visible="false"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_selection_delete"
+        android:title="@string/action_delete"
+        android:orderInCategory="3"
+        android:icon="@drawable/ic_delete_white_24dp"
+        android:visible="false"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_selection_all"
+        android:title="@string/action_select_all"
+        android:orderInCategory="10"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_selection_none"
+        android:title="@string/action_select_none"
+        android:orderInCategory="11"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_selection_evaluate"
+        android:title="@string/action_evaluate_selected"
+        android:orderInCategory="12"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_selection_unevaluate"
+        android:title="@string/action_unevaluate_selected"
+        android:orderInCategory="13"
+        android:visible="false"
+        app:showAsAction="never" />
+</menu>

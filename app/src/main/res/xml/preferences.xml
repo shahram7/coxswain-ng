@@ -223,6 +223,37 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:title="@string/preference_sync_title"
+        >
+
+        <CheckBoxPreference
+            android:key="@string/preference_sync_auto"
+            android:title="@string/preference_sync_auto_title"
+            android:summary="@string/preference_sync_auto_summary"
+            android:defaultValue="false"
+        />
+
+        <Preference
+            android:key="@string/preference_sync_health_connect"
+            android:title="@string/preference_sync_health_connect_title"
+            android:summary="@string/preference_sync_health_connect_summary"
+        />
+
+        <Preference
+            android:key="@string/preference_sync_intervals"
+            android:title="@string/preference_sync_intervals_title"
+            android:summary="@string/preference_sync_not_connected"
+        />
+
+        <Preference
+            android:key="@string/preference_sync_concept2"
+            android:title="@string/preference_sync_concept2_title"
+            android:summary="@string/preference_sync_not_connected"
+        />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/preference_integration_title"
     >
         <CheckBoxPreference

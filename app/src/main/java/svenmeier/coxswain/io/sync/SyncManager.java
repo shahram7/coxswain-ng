@@ -1,0 +1,200 @@
+package svenmeier.coxswain.io.sync;
+
+import android.content.Context;
+
+import androidx.work.Constraints;
+
+import androidx.work.Data;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
+import androidx.work.Worker;
+
+import java.util.Collections;
+import java.util.List;
+
+import propoid.db.aspect.Row;
+import propoid.util.content.Preference;
+import svenmeier.coxswain.R;
+import svenmeier.coxswain.gym.Workout;
+
+/**
+ * Coordinates writing completed workouts to the connected services.
+ */
+public class SyncManager {
+
+    public static final String HEALTH_CONNECT = "health_connect";
+    public static final String INTERVALS = "intervals";
+    public static final String CONCEPT2 = "concept2";
+
+    public static boolean isAutoSyncEnabled(Context context) {
+        return Preference.getBoolean(context, R.string.preference_sync_auto).fallback(false).get();
+    }
+
+    public static boolean isConnected(Context context, String provider) {
+        if (HEALTH_CONNECT.equals(provider)) {
+            return Preference.getBoolean(context, R.string.preference_sync_health_connect_connected).fallback(false).get();
+        }
+        if (INTERVALS.equals(provider)) {
+            String key = getIntervalsApiKey(context);
+            return key != null && key.length() > 0;
+        }
+        if (CONCEPT2.equals(provider)) {
+            String token = getConcept2Token(context);
+            return token != null && token.length() > 0;
+        }
+        return false;
+    }
+
+    /**
+     * Forgets the service connection. Health Connect permissions themselves are
+     * revoked from the Settings screen; here only the local state is cleared.
+     */
+    public static void disconnect(Context context, String provider) {
+        if (HEALTH_CONNECT.equals(provider)) {
+            setHealthConnectConnected(context, false);
+        } else if (INTERVALS.equals(provider)) {
+            setIntervalsApiKey(context, "");
+        } else if (CONCEPT2.equals(provider)) {
+            setConcept2Token(context, "");
+        }
+    }
+
+    public static void setHealthConnectConnected(Context context, boolean connected) {
+        Preference.getBoolean(context, R.string.preference_sync_health_connect_connected).set(connected);
+    }
+
+    public static String getIntervalsApiKey(Context context) {
+        return credentials(context).getString("intervals_key", "");
+    }
+
+    public static void setIntervalsApiKey(Context context, String key) {
+        credentials(context).edit().putString("intervals_key", key).apply();
+    }
+
+    public static String getConcept2Token(Context context) {
+        return credentials(context).getString("concept2_token", "");
+    }
+
+    public static void setConcept2Token(Context context, String token) {
+        credentials(context).edit().putString("concept2_token", token).apply();
+    }
+
+    private static android.content.SharedPreferences credentials(Context context) {
+        return context.getSharedPreferences("sync_credentials", Context.MODE_PRIVATE);
+    }
+
+    public static void setLastSync(Context context, String provider, long time, boolean success) {
+        if (INTERVALS.equals(provider)) {
+            Preference.getLong(context, R.string.preference_sync_intervals_last_sync).set(time);
+            Preference.getBoolean(context, R.string.preference_sync_intervals_last_success).set(success);
+        } else if (CONCEPT2.equals(provider)) {
+            Preference.getLong(context, R.string.preference_sync_concept2_last_sync).set(time);
+            Preference.getBoolean(context, R.string.preference_sync_concept2_last_success).set(success);
+        } else {
+            Preference.getLong(context, R.string.preference_sync_health_connect_last_sync).set(time);
+            Preference.getBoolean(context, R.string.preference_sync_health_connect_last_success).set(success);
+        }
+    }
+
+    public static long getLastSync(Context context, String provider) {
+        if (INTERVALS.equals(provider)) {
+            return Preference.getLong(context, R.string.preference_sync_intervals_last_sync).fallback(0L).get();
+        }
+        if (CONCEPT2.equals(provider)) {
+            return Preference.getLong(context, R.string.preference_sync_concept2_last_sync).fallback(0L).get();
+        }
+        return Preference.getLong(context, R.string.preference_sync_health_connect_last_sync).fallback(0L).get();
+    }
+
+    public static boolean wasLastSyncSuccessful(Context context, String provider) {
+        if (INTERVALS.equals(provider)) {
+            return Preference.getBoolean(context, R.string.preference_sync_intervals_last_success).fallback(false).get();
+        }
+        if (CONCEPT2.equals(provider)) {
+            return Preference.getBoolean(context, R.string.preference_sync_concept2_last_success).fallback(false).get();
+        }
+        return Preference.getBoolean(context, R.string.preference_sync_health_connect_last_success).fallback(false).get();
+    }
+
+    /**
+     * Enqueue a sync after a workout has been saved (only if auto sync is enabled).
+     */
+    public static void syncAfterWorkout(Context context, Workout workout) {
+        if (!isAutoSyncEnabled(context)) {
+            return;
+        }
+
+        for (String provider : new String[]{HEALTH_CONNECT, INTERVALS, CONCEPT2}) {
+            if (isConnected(context, provider)) {
+                enqueue(context, provider, workout, false);
+            }
+        }
+    }
+
+    /**
+     * Enqueue a manual sync regardless of the auto-sync setting.
+     *
+     * @return {@code true} if the workout could be enqueued
+     */
+    public static boolean syncNow(Context context, String provider, Workout workout) {
+        return syncNow(context, provider, Collections.singletonList(workout));
+    }
+
+    /**
+     * Enqueue a manual sync for all given workouts regardless of the auto-sync
+     * setting.
+     *
+     * @return {@code true} if at least one workout could be enqueued
+     */
+    public static boolean syncNow(Context context, String provider, List<Workout> workouts) {
+        if (!isConnected(context, provider)) {
+            return false;
+        }
+
+        boolean enqueued = false;
+        for (Workout workout : workouts) {
+            enqueued |= enqueue(context, provider, workout, true);
+        }
+        return enqueued;
+    }
+
+    private static boolean enqueue(Context context, String provider, Workout workout, boolean replace) {
+        long id = Row.getID(workout);
+        if (id == Row.TRANSIENT) {
+            return false;
+        }
+
+        Class<? extends Worker> worker;
+        Constraints constraints;
+        if (HEALTH_CONNECT.equals(provider)) {
+            worker = HealthConnectSyncWorker.class;
+            constraints = new Constraints.Builder().build();
+        } else if (INTERVALS.equals(provider)) {
+            worker = IntervalsSyncWorker.class;
+            constraints = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+        } else if (CONCEPT2.equals(provider)) {
+            worker = Concept2SyncWorker.class;
+            constraints = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+        } else {
+            return false;
+        }
+
+        Data input = new Data.Builder()
+                .putLong(BaseSyncWorker.KEY_WORKOUT, id)
+                .build();
+
+        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(worker)
+                .setInputData(input)
+                .setConstraints(constraints)
+                .build();
+
+        WorkManager.getInstance(context).enqueueUniqueWork(
+                provider + "-" + id,
+                replace ? ExistingWorkPolicy.REPLACE : ExistingWorkPolicy.KEEP,
+                request);
+
+        return true;
+    }
+}

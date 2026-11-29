@@ -16,7 +16,7 @@
 </head>
 <body>
   <h1>coxswain-ng — Privacy Policy</h1>
-  <p class="muted">Effective date: 27 November 2026</p>
+  <p class="muted">Effective date: 29 November 2026</p>
 
   <p><strong>coxswain-ng</strong> (package <code>com.shahram7.coxswain</code>) is an
   open-source rowing app for compatible Bluetooth FTMS rowing machines. This policy
@@ -24,10 +24,13 @@
 
   <h2>Summary</h2>
   <ul>
-    <li>The app does <strong>not</strong> have user accounts, ads, analytics, or tracking.</li>
-    <li>Workout data is stored <strong>locally on your device</strong>.</li>
-    <li>The app does <strong>not</strong> send your data to the developer or to third parties.</li>
-    <li>Data leaves the app only when <strong>you</strong> choose to export or share it.</li>
+    <li>The app does <strong>not</strong> have a Coxswain account, ads, analytics, or tracking.</li>
+    <li>Workout data is stored <strong>locally on your device</strong> unless you choose to
+        connect a sync service.</li>
+    <li>The app does <strong>not</strong> send your data to the developer.</li>
+    <li>Data leaves the app only when <strong>you</strong> choose to export, share or sync it.</li>
+    <li>Optional third-party sync uses your own accounts and tokens. Those services have
+        their own privacy policies.</li>
   </ul>
 
   <h2>Data the app uses</h2>
@@ -53,15 +56,44 @@
         required for a foreground service.</li>
     <li><strong>Body sensors</strong> — only if you choose to use the phone's heart-rate sensor.</li>
     <li><strong>Calendar</strong> — only if you choose to export a workout to your calendar.</li>
+    <li><strong>Health Connect</strong> — only if you choose to connect it. Coxswain writes
+        exercise sessions, distance, total calories, heart rate, speed and power to Health
+        Connect. You can revoke access at any time in Health Connect settings.</li>
+    <li><strong>Internet</strong> — only used for optional sync with the services you connect.</li>
   </ul>
 
+  <h2>Sync and connected services</h2>
+  <p>Sync is optional and off by default. When you connect a service, Coxswain uploads
+  completed workouts to that service only while the sync setting is enabled. Depending on
+  the service, this can include the workout start time, duration, distance, strokes,
+  energy, heart rate, speed and power.</p>
+  <ul>
+    <li><strong>Health Connect</strong> stores the data on your device. If you also use the
+        Google Health app and allow it to read your Health Connect data, Google Health may
+        sync that data to your Google account. Google's own privacy policy applies to that
+        cloud copy. You can revoke Coxswain's Health Connect access at any time.</li>
+    <li><strong>Intervals.icu</strong> receives workout data when you connect it with your
+        personal API key. The key is stored in the app's private storage and sent only to
+        Intervals.icu.</li>
+    <li><strong>Concept2 Logbook</strong> receives workout data when you connect it with your
+        personal token. The token is stored in the app's private storage and sent only to
+        Concept2.</li>
+    <li><strong>Other services</strong> you connect (for example the Android share sheet)
+        receive the selected data and apply their own privacy policies.</li>
+  </ul>
+  <p>You can disconnect a service at any time in <em>Settings → Sync</em>. Disconnecting
+  removes the stored API key or token from the app. Data already uploaded to a service is
+  stored by that service; delete it there or in the service's account settings.</p>
+
   <h2>Data sharing and export</h2>
-  <p>The app does not share data automatically. When you choose an export action, the
-  selected data is passed to the app or service you picked, for example:</p>
+  <p>The app does not share data automatically unless you enable sync for a connected
+  service. When you choose an export or sync action, the selected data is passed to the
+  app or service you picked, for example:</p>
   <ul>
     <li>TCX file export or Android share sheet (Garmin, Strava, email, etc.).</li>
     <li>Calendar insert.</li>
-    <li>Health Connect (if/when enabled in a future version).</li>
+    <li>Health Connect (optional).</li>
+    <li>Intervals.icu or Concept2 Logbook when you connect those services.</li>
   </ul>
   <p>Those apps and services have their own privacy policies. The developer of
   coxswain-ng does not receive a copy.</p>
@@ -70,6 +102,10 @@
   <p>Workouts are stored in the app's private storage (or app-specific external storage
   if you enable that option). You can delete individual workouts in the app, or remove
   all app data by clearing the app's storage or uninstalling the app.</p>
+  <p>Sync API keys and tokens are stored in the app's private storage and are excluded
+  from Android cloud backups. Disconnecting a service in Settings removes its key or
+  token. Data written to Health Connect or another connected service is stored by that
+  service; you can delete it there or revoke access at any time.</p>
 
   <h2>Diagnostics</h2>
   <p>The app can write a rower trace file when you enable <em>Settings → Hardware → Trace</em>.

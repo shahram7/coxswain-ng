@@ -39,6 +39,28 @@ export a completed workout to their calendar. No calendar data is read for any
 other purpose.
 ```
 
+## Health Connect
+
+```text
+Health Connect access is optional and requested only when the user connects it
+in Settings → Sync. Coxswain writes completed rowing workouts to Health Connect:
+ExerciseSessionRecord (rowing machine), DistanceRecord,
+TotalCaloriesBurnedRecord, HeartRateRecord, SpeedRecord and PowerRecord. The
+user can revoke access at any time in Health Connect. Coxswain does not read
+health data from Health Connect.
+```
+
+Data types declared: Exercise, Distance, Total calories burned, Heart rate,
+Speed, Power.
+
+## Internet
+
+```text
+INTERNET is used only for optional sync: uploading a completed workout to
+Intervals.icu or the Concept2 Logbook using the API key/token the user enters.
+No data is sent to the developer's servers.
+```
+
 ## Foreground service
 
 ```text

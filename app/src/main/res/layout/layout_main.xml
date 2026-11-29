@@ -1,73 +1,90 @@
-<androidx.coordinatorlayout.widget.CoordinatorLayout
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_height="match_parent"
     android:layout_width="match_parent"
+    android:orientation="vertical"
     >
 
-    <com.google.android.material.appbar.AppBarLayout
-        style="@style/AppBar"
-        android:id="@+id/main_appbar"
-    >
-       <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
-            style="@style/Toolbar"
-
-            app:layout_scrollFlags="scroll|enterAlways"
+    <View
+        android:id="@+id/main_status_bar"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:background="@color/primary"
         />
 
-        <LinearLayout
-            android:id="@+id/main_program"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-
-            app:layout_scrollFlags="scroll|enterAlways"
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/main_coordinator"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         >
 
-            <ImageButton
-                android:id="@+id/main_current_stop"
-                android:src="@drawable/ic_close_white_24dp"
-                style="@style/MenuButton"
+        <com.google.android.material.appbar.AppBarLayout
+            style="@style/AppBar"
+            android:id="@+id/main_appbar"
+        >
+           <androidx.appcompat.widget.Toolbar
+                android:id="@+id/toolbar"
+                style="@style/Toolbar"
+
+                app:layout_scrollFlags="scroll|enterAlways"
             />
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/main_program"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:padding="8dp"
+                android:orientation="horizontal"
+
+                app:layout_scrollFlags="scroll|enterAlways"
             >
-                <TextView
-                    android:id="@+id/main_program_name"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="32dp"
+
+                <ImageButton
+                    android:id="@+id/main_current_stop"
+                    android:src="@drawable/ic_close_white_24dp"
+                    style="@style/MenuButton"
                 />
-                <TextView
-                    android:id="@+id/main_program_current"
-                    android:layout_width="wrap_content"
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:textSize="16dp"
-                />
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:padding="8dp"
+                >
+                    <TextView
+                        android:id="@+id/main_program_name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="32dp"
+                    />
+                    <TextView
+                        android:id="@+id/main_program_current"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="16dp"
+                    />
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
 
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tabs"
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/TabLayout"
+            />
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <androidx.viewpager.widget.ViewPager
+            android:id="@+id/main_pager"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            style="@style/TabLayout"
-        />
-    </com.google.android.material.appbar.AppBarLayout>
+            android:layout_height="match_parent"
 
-    <androidx.viewpager.widget.ViewPager
-        android:id="@+id/main_pager"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior"
+            >
+        </androidx.viewpager.widget.ViewPager>
 
-        app:layout_behavior="@string/appbar_scrolling_view_behavior"
-        >
-    </androidx.viewpager.widget.ViewPager>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

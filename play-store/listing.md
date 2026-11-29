@@ -46,11 +46,18 @@ EXPORT
 • Calendar export.
 • Automatic export of each workout.
 
+SYNC (OPTIONAL)
+• Health Connect: write completed workouts to Android's health store, including
+  exercise session, distance, calories, heart rate, speed and power.
+• Intervals.icu and Concept2 Logbook uploads using your own personal API key/token.
+• Automatic sync after each workout, or sync a single workout manually.
+
 PRIVACY
-• No accounts.
+• No Coxswain account.
 • No ads.
 • No analytics or tracking.
-• Workout data stays on your device unless you export it.
+• Workout data stays on your device unless you choose to export or sync it.
+• Optional sync uses your own third-party accounts and tokens.
 
 coxswain-ng is a fork of the original Coxswain app by Sven Meier, used and
 distributed under the Apache License 2.0. Original copyright notices are retained.
@@ -93,7 +100,14 @@ https://shahram7.github.io/coxswain-ng/privacy.html
 ## What's new (release notes)
 
 ```text
-9.0.9
+9.2.0
+• Intervals.icu sync using a personal API key.
+• Concept2 Logbook sync using a personal API token.
+• Automatic sync after each workout to every connected service.
+• Health Connect sync.
+• Tab bar now stays below the status bar when the app bar collapses.
+• Performance bars are scaled to your all-time best and stay stable while scrolling.
+• Values that do not fit inside a bar are shown next to it in the bar color.
 • Import old Coxswain database from Settings → Data (file picker).
 • All-time totals in the Performance tab.
 • Compact workouts can be disabled with 0 (keeps all graphs).

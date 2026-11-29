@@ -1,33 +1,30 @@
 package svenmeier.coxswain.garmin;
 
-import android.Manifest;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
-import android.net.Uri;
 import android.os.Build;
-import android.os.Environment;
-import android.os.Handler;
 import android.util.Log;
 import android.widget.Toast;
 
-import java.io.BufferedWriter;
+import java.io.BufferedOutputStream;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.Writer;
 import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
-import propoid.db.Match;
 import propoid.util.content.Preference;
 import svenmeier.coxswain.Coxswain;
-import svenmeier.coxswain.Gym;
 import svenmeier.coxswain.R;
-import svenmeier.coxswain.gym.Snapshot;
-import svenmeier.coxswain.gym.Workout;
 import svenmeier.coxswain.io.Export;
-import svenmeier.coxswain.util.PermissionBlock;
 
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 
@@ -35,15 +32,50 @@ import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
  */
 public class TcxShareExport extends TcxExport {
 
+	private static final String ZIP_SUFFIX = ".zip";
+
 	public TcxShareExport(Context context) {
 		super(context);
 	}
 
 	@Override
-	protected void onWritten(File file) {
+	protected void onWritten(List<File> files) {
+		if (files.isEmpty()) {
+			Toast.makeText(context, context.getString(R.string.garmin_export_failed), Toast.LENGTH_LONG).show();
+			return;
+		}
+
+		if (files.size() == 1) {
+			share(files.get(0), "text/xml");
+			return;
+		}
+
+		new Thread(new Runnable() {
+			@Override
+			public void run() {
+				final File zip = zip(files);
+
+				handler.post(new Runnable() {
+					@Override
+					public void run() {
+						if (zip == null) {
+							Toast.makeText(context, context.getString(R.string.garmin_export_failed), Toast.LENGTH_LONG).show();
+						} else {
+							share(zip, "application/zip");
+						}
+					}
+				});
+			}
+		}).start();
+	}
+
+	private void share(File file, String type) {
 		Intent shareIntent = new Intent(Intent.ACTION_SEND);
-		shareIntent.setType("text/xml");
-		shareIntent.putExtra(Intent.EXTRA_SUBJECT, file.getName());
+		shareIntent.setType(type);
+		shareIntent.putExtra(Intent.EXTRA_SUBJECT,
+				"application/zip".equals(type)
+						? context.getString(R.string.share_workouts_subject)
+						: file.getName());
 		setFile(context, file, shareIntent);
 
 		if (automatic) {
@@ -58,7 +90,13 @@ public class TcxShareExport extends TcxExport {
 		}
 
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
-			IntentSender sender = PendingIntent.getBroadcast(context, 0, ShareReceiver.newIntent(context), PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender();
+			int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+				// The chooser adds EXTRA_CHOSEN_COMPONENT to this explicit intent.
+				flags |= PendingIntent.FLAG_MUTABLE;
+			}
+
+			IntentSender sender = PendingIntent.getBroadcast(context, 0, ShareReceiver.newIntent(context), flags).getIntentSender();
 
 			Intent chooserIntent = Intent.createChooser(shareIntent, context.getString(R.string.garmin_export), sender);
 			chooserIntent.setFlags(FLAG_ACTIVITY_NEW_TASK);
@@ -66,5 +104,56 @@ public class TcxShareExport extends TcxExport {
 		} else {
 			context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.garmin_export)));
 		}
+	}
+
+	private File zip(List<File> files) {
+		File dir = Coxswain.getExternalFilesDir(context);
+		dir.mkdirs();
+
+		String name = "coxswain-workouts-"
+				+ new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss").format(new Date())
+				+ ZIP_SUFFIX;
+		File zip = new File(dir, name);
+
+		ZipOutputStream output = null;
+		try {
+			output = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(zip)));
+
+			byte[] buffer = new byte[8192];
+			Set<String> names = new HashSet<>();
+
+			for (File file : files) {
+				String entryName = file.getName();
+				int suffix = 2;
+				while (!names.add(entryName)) {
+					entryName = file.getName().replaceFirst("\\.tcx$", "-" + suffix++ + ".tcx");
+				}
+
+				output.putNextEntry(new ZipEntry(entryName));
+
+				FileInputStream input = new FileInputStream(file);
+				try {
+					int read;
+					while ((read = input.read(buffer)) != -1) {
+						output.write(buffer, 0, read);
+					}
+				} finally {
+					input.close();
+				}
+				output.closeEntry();
+			}
+		} catch (IOException e) {
+			Log.e(Coxswain.TAG, "export failed", e);
+			return null;
+		} finally {
+			if (output != null) {
+				try {
+					output.close();
+				} catch (IOException ignored) {
+				}
+			}
+		}
+
+		return zip;
 	}
 }

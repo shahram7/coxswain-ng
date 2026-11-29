@@ -119,6 +119,14 @@ public class AbstractActivity extends AppCompatActivity {
         return true;
     }
 
+    /**
+     * Activities with a scrolling app bar reserve the status bar themselves and
+     * override this to avoid a double inset on the toolbar.
+     */
+    protected boolean applyToolbarStatusBarInset() {
+        return true;
+    }
+
     private void applyWindowInsets() {
         final View root = findViewById(android.R.id.content);
         final View toolbar = findViewById(R.id.toolbar);
@@ -162,7 +170,9 @@ public class AbstractActivity extends AppCompatActivity {
                         WindowInsetsCompat.Type.statusBars()
                                 | WindowInsetsCompat.Type.displayCutout());
 
-                view.setPadding(view.getPaddingLeft(), bars.top,
+                int top = applyToolbarStatusBarInset() ? bars.top : 0;
+
+                view.setPadding(view.getPaddingLeft(), top,
                         view.getPaddingRight(), view.getPaddingBottom());
 
                 return windowInsets;

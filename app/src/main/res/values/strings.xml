@@ -341,6 +341,96 @@
 
     <string name="preference_integration_title">Integration</string>
 
+    <string name="preference_sync_title">Sync</string>
+
+    <string name="preference_sync_auto" translatable="false">preference_sync_auto</string>
+    <string name="preference_sync_auto_title">Sync after workout</string>
+    <string name="preference_sync_auto_summary">Automatically upload each saved workout to connected services</string>
+
+    <string name="preference_sync_health_connect" translatable="false">preference_sync_health_connect</string>
+    <string name="preference_sync_health_connect_title">Health Connect</string>
+    <string name="preference_sync_health_connect_summary">Not connected</string>
+    <string name="preference_sync_health_connect_connected" translatable="false">preference_sync_health_connect_connected</string>
+    <string name="preference_sync_health_connect_last_sync" translatable="false">preference_sync_health_connect_last_sync</string>
+    <string name="preference_sync_health_connect_last_success" translatable="false">preference_sync_health_connect_last_success</string>
+    <string name="preference_sync_health_connect_unavailable">Not available on this device</string>
+    <string name="preference_sync_health_connect_update">Update Health Connect to use sync</string>
+    <string name="preference_sync_health_connect_synced">Connected · Last sync %s</string>
+    <string name="preference_sync_health_connect_never_synced">Connected · Not synced yet</string>
+    <string name="preference_sync_health_connect_last_failed">Connected · Last sync failed</string>
+
+    <string name="health_connect_export">Health Connect</string>
+    <string name="health_connect_install_title">Health Connect not available</string>
+    <string name="health_connect_install_message">Health Connect is not installed on this device. Install it from the Play Store to sync workouts.</string>
+    <string name="health_connect_update_message">Health Connect needs an update before Coxswain can sync workouts.</string>
+    <string name="health_connect_install">Play Store</string>
+    <string name="health_connect_connect_title">Connect Health Connect</string>
+    <string name="health_connect_connect_message">Coxswain will write completed rowing workouts to Health Connect: exercise session, distance, calories, heart rate, speed and power. You can revoke access at any time in Health Connect.</string>
+    <string name="health_connect_connect">Continue</string>
+    <string name="health_connect_connected_toast">Health Connect connected</string>
+    <string name="health_connect_permissions_denied">Health Connect permissions were not granted</string>
+    <string name="health_connect_disconnect_title">Disconnect Health Connect?</string>
+    <string name="health_connect_disconnect_message">Coxswain will no longer write workouts to Health Connect. You can grant access again later.</string>
+    <string name="health_connect_disconnect">Disconnect</string>
+    <string name="health_connect_disconnected_toast">Health Connect disconnected</string>
+    <string name="health_connect_not_connected_hint">Connect Health Connect in Settings → Sync first</string>
+    <string name="health_connect_sync_started">Syncing to Health Connect…</string>
+    <string name="health_connect_sync_failed_title">Health Connect sync failed</string>
+    <string name="health_connect_sync_failed_message">Open Coxswain and check Settings → Sync.</string>
+    <string name="health_connect_rationale_title">Health Connect</string>
+    <string name="health_connect_rationale_text">Coxswain writes completed rowing workouts to Health Connect: exercise session, distance, calories, heart rate, speed and power. Health Connect stores this data on your device and shares it only with apps you allow. You can revoke access at any time in Health Connect settings.\n\nCoxswain does not send this data to the developer.</string>
+    <string name="health_connect_privacy_button">Privacy policy</string>
+    <string name="sync_channel_name">Sync</string>
+    <string name="sync_channel_description">Workout sync status</string>
+
+    <string name="preference_sync_not_connected">Not connected</string>
+    <string name="preference_sync_connected">Connected · Last sync %s</string>
+    <string name="preference_sync_never_synced">Connected · Not synced yet</string>
+    <string name="preference_sync_last_failed">Connected · Last sync failed</string>
+
+    <string name="preference_sync_intervals" translatable="false">preference_sync_intervals</string>
+    <string name="preference_sync_intervals_title">Intervals.icu</string>
+    <string name="preference_sync_intervals_last_sync" translatable="false">preference_sync_intervals_last_sync</string>
+    <string name="preference_sync_intervals_last_success" translatable="false">preference_sync_intervals_last_success</string>
+
+    <string name="preference_sync_concept2" translatable="false">preference_sync_concept2</string>
+    <string name="preference_sync_concept2_title">Concept2 Logbook</string>
+    <string name="preference_sync_concept2_last_sync" translatable="false">preference_sync_concept2_last_sync</string>
+    <string name="preference_sync_concept2_last_success" translatable="false">preference_sync_concept2_last_success</string>
+
+    <string name="intervals_connect_title">Connect Intervals.icu</string>
+    <string name="intervals_connect_message">Paste your personal API key from Intervals.icu → Settings → Developer Settings.\n\nThe key is stored only on this device and is sent only to Intervals.icu.</string>
+    <string name="intervals_key_hint">API key</string>
+    <string name="concept2_connect_title">Connect Concept2 Logbook</string>
+    <string name="concept2_connect_message">Paste your personal token from Concept2 → Edit Profile → Applications → Concept2 Logbook API integration.\n\nThe token is stored only on this device and is sent only to Concept2.</string>
+    <string name="concept2_token_hint">Token</string>
+
+    <string name="sync_connect">Connect</string>
+    <string name="sync_disconnect">Disconnect</string>
+    <string name="sync_open_website">Open website</string>
+    <string name="sync_open_website_failed">No browser available</string>
+    <string name="sync_connecting">Connecting…</string>
+    <string name="sync_connected_toast">%s connected</string>
+    <string name="sync_disconnected_toast">%s disconnected</string>
+    <string name="sync_invalid_token">The service rejected the token</string>
+    <string name="sync_connection_failed">Could not connect: %s</string>
+    <string name="sync_token_missing">Please enter a token</string>
+
+    <string name="intervals_disconnect_title">Disconnect Intervals.icu?</string>
+    <string name="intervals_disconnect_message">Coxswain will no longer upload workouts to Intervals.icu. You can connect again later.</string>
+    <string name="concept2_disconnect_title">Disconnect Concept2 Logbook?</string>
+    <string name="concept2_disconnect_message">Coxswain will no longer upload workouts to Concept2 Logbook. You can connect again later.</string>
+
+    <string name="intervals_export">Intervals.icu</string>
+    <string name="concept2_export">Concept2 Logbook</string>
+    <string name="intervals_sync_started">Uploading to Intervals.icu…</string>
+    <string name="concept2_sync_started">Uploading to Concept2 Logbook…</string>
+    <string name="intervals_not_connected_hint">Connect Intervals.icu in Settings → Sync first</string>
+    <string name="concept2_not_connected_hint">Connect Concept2 Logbook in Settings → Sync first</string>
+
+    <string name="sync_failed_title">%s sync failed</string>
+    <string name="sync_failed_message">Open Coxswain and check Settings → Sync.</string>
+
     <string name="preference_integration_intent" translatable="false">
         preference_integration_intent
     </string>
@@ -402,4 +492,23 @@
     <string name="preference_privacy" translatable="false">preference_privacy</string>
     <string name="preference_privacy_title">Privacy policy</string>
     <string name="preference_privacy_summary">How coxswain-ng handles your data</string>
+
+    <string name="action_multi_select">Select workouts</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_select_all">Select all</string>
+    <string name="action_select_none">Deselect all</string>
+    <string name="action_evaluate_selected">Mark as evaluated</string>
+    <string name="action_unevaluate_selected">Mark as not evaluated</string>
+
+    <string name="selection_title">%1$d selected</string>
+    <string name="export_selected_title">Export %1$d workouts</string>
+    <string name="selection_delete_title">Delete workouts?</string>
+    <string name="selection_delete_message">Delete %1$d selected workouts? Deletion can not be reverted!</string>
+    <string name="selection_evaluated">%1$d workouts marked as evaluated</string>
+    <string name="selection_unevaluated">%1$d workouts marked as not evaluated</string>
+
+    <string name="calendar_export_finished_multiple">Inserted %1$d events into the calendar</string>
+    <string name="calendar_export_permission_required">Calendar permission is required</string>
+    <string name="garmin_export_finished_multiple">Exported %1$d workouts to %2$s</string>
+    <string name="share_workouts_subject">Coxswain workouts</string>
 </resources>

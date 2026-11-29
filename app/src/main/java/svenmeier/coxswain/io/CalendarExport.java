@@ -11,6 +11,8 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Toast;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.TimeZone;
 
 import propoid.db.mapping.LocationMapper;
@@ -33,26 +35,39 @@ public class CalendarExport extends Export<Workout> {
 
 	@Override
 	public void start(Workout workout, boolean automatic) {
-		new Writing(workout);
+		start(Collections.singletonList(workout), automatic);
+	}
+
+	@Override
+	public void start(List<Workout> workouts, boolean automatic) {
+		new Writing(workouts);
 	}
 
 	private class Writing extends PermissionBlock implements Runnable {
 
-		private final Workout workout;
+		private final List<Workout> workouts;
 
-		public Writing(Workout workout) {
+		public Writing(List<Workout> workouts) {
 			super(context);
 
-			this.workout = workout;
+			this.workouts = workouts;
 
 			acquirePermissions(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR);
 		}
 
 		/**
-		 * Falls back to intent.
+		 * Falls back to intent for a single workout.
 		 */
 		@Override
 		protected void onRejected() {
+			if (workouts.size() == 1) {
+				insertViaIntent(workouts.get(0));
+			} else {
+				toast(context.getString(R.string.calendar_export_permission_required));
+			}
+		}
+
+		private void insertViaIntent(Workout workout) {
 			Intent intent = new Intent(Intent.ACTION_INSERT);
 			intent.setData(CalendarContract.Events.CONTENT_URI);
 
@@ -63,9 +78,9 @@ public class CalendarExport extends Export<Workout> {
 				intent.putExtra(CalendarContract.Events.EVENT_LOCATION, LocationMapper.toString(workout.location.get(), Location.FORMAT_DEGREES, ','));
 			}
 
-			intent.putExtra(CalendarContract.Events.TITLE, getTitle());
+			intent.putExtra(CalendarContract.Events.TITLE, getTitle(workout));
 
-			String description = getDescription();
+			String description = getDescription(workout);
 			intent.putExtra(CalendarContract.Events.DESCRIPTION, description);
 
 			context.startActivity(intent);
@@ -80,33 +95,51 @@ public class CalendarExport extends Export<Workout> {
 		public void run() {
 			Calendar calendars = new Calendar(context);
 
+			int count = 0;
 			try {
 				int calendar = calendars.getDefaultId();
 
-				ContentValues event = new ContentValues();
-				event.put(CalendarContract.Events.DTSTART, workout.start.get());
-				event.put(CalendarContract.Events.DTEND, workout.start.get() + (workout.duration.get() * 1000));
-				event.put(CalendarContract.Events.TITLE, getTitle());
-				event.put(CalendarContract.Events.DESCRIPTION, getDescription());
-				event.put(CalendarContract.Events.CALENDAR_ID, calendar);
-				event.put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().getID());
-				if (workout.location.get() != null) {
-					event.put(CalendarContract.Events.EVENT_LOCATION, LocationMapper.toString(workout.location.get(), Location.FORMAT_DEGREES, ','));
+				for (Workout workout : workouts) {
+					try {
+						calendars.insert(createEvent(calendar, workout));
+						count++;
+					} catch (Exception ex) {
+						Log.e(Coxswain.TAG, "export failed", ex);
+					}
 				}
-				calendars.insert(event);
-
-				toast(context.getString(R.string.calendar_export_finished));
 			} catch (Exception ex) {
 				Log.e(Coxswain.TAG, "export failed", ex);
+			}
+
+			if (count == 0) {
 				toast(context.getString(R.string.calendar_export_failed));
+			} else if (workouts.size() == 1) {
+				toast(context.getString(R.string.calendar_export_finished));
+			} else {
+				toast(context.getString(R.string.calendar_export_finished_multiple, count));
 			}
 		}
 
-		public String getTitle() {
+		private ContentValues createEvent(int calendar, Workout workout) {
+			ContentValues event = new ContentValues();
+			event.put(CalendarContract.Events.DTSTART, workout.start.get());
+			event.put(CalendarContract.Events.DTEND, workout.start.get() + (workout.duration.get() * 1000));
+			event.put(CalendarContract.Events.TITLE, getTitle(workout));
+			event.put(CalendarContract.Events.DESCRIPTION, getDescription(workout));
+			event.put(CalendarContract.Events.CALENDAR_ID, calendar);
+			event.put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().getID());
+			if (workout.location.get() != null) {
+				event.put(CalendarContract.Events.EVENT_LOCATION, LocationMapper.toString(workout.location.get(), Location.FORMAT_DEGREES, ','));
+			}
+
+			return event;
+		}
+
+		public String getTitle(Workout workout) {
 			return context.getString(R.string.app_name) + ": " + workout.programName("-");
 		}
 
-		public String getDescription() {
+		public String getDescription(Workout workout) {
 			return TextUtils.join("\n", new String[]{
 					String.format(context.getString(R.string.duration_minutes), workout.duration.get() / 60),
 					Distance.m(context, workout.distance.get()).formatted(),

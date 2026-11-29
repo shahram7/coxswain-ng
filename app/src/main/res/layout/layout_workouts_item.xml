@@ -8,11 +8,27 @@
     android:id="@+id/workouts_item"
     >
 
-    <ImageButton
-        android:id="@+id/workout_menu"
-        android:src="?attr/icon_more"
-        style="@style/MenuButton"
-        />
+    <FrameLayout
+        android:layout_width="40dp"
+        android:layout_height="match_parent"
+        >
+
+        <ImageButton
+            android:id="@+id/workout_menu"
+            android:src="?attr/icon_more"
+            style="@style/MenuButton"
+            />
+
+        <CheckBox
+            android:id="@+id/workout_check"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:clickable="false"
+            android:focusable="false"
+            android:visibility="gone"
+            />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"

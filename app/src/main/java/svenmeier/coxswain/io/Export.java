@@ -8,6 +8,8 @@ import android.widget.Toast;
 import androidx.core.content.FileProvider;
 
 import java.io.File;
+import java.util.Collections;
+import java.util.List;
 
 import propoid.util.content.Preference;
 import svenmeier.coxswain.R;
@@ -24,6 +26,19 @@ public abstract class Export<T> {
 	}
 
 	public abstract void start(T t, boolean automatic);
+
+	/**
+	 * Start an export for all given items. Subclasses may override this to
+	 * handle permissions and completion feedback only once.
+	 *
+	 * @param items items to export
+	 * @param automatic automatic export
+	 */
+	public void start(List<T> items, boolean automatic) {
+		for (T item : items) {
+			start(item, automatic);
+		}
+	}
 
 	/**
 	 * Start an automatic export for the given {@link Workout}.
@@ -58,11 +73,23 @@ public abstract class Export<T> {
 	 * @param workout workout
 	 */
 	public static void start(Context context, Export<Workout> export, Workout workout) {
+		start(context, export, Collections.singletonList(workout));
+	}
+
+	/**
+	 * Start a specific export for all given {@link Workout}s, enabling it for
+	 * any successive automatic export.
+	 *
+	 * @param context context
+	 * @param export export
+	 * @param workouts workouts
+	 */
+	public static void start(Context context, Export<Workout> export, List<Workout> workouts) {
 		Preference<String> last = Preference.getString(context, R.string.preference_export_last);
 
 		last.set(export.getClass().getName());
 
-		export.start(workout, false);
+		export.start(workouts, false);
 	}
 
 	/**

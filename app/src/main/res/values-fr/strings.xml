@@ -278,4 +278,98 @@
 
     <string name="preference_devices_none_title">Pas d\'équipement</string>
     <string name="preference_devices_none_summary">Pas d\'équipement connecté en USB</string>
+
+    <string name="preference_sync_title">Synchro</string>
+    <string name="preference_sync_auto_title">Synchroniser après l\'entraînement</string>
+    <string name="preference_sync_auto_summary">Envoyer automatiquement chaque entraînement enregistré aux services connectés</string>
+    <string name="preference_sync_health_connect_title">Health Connect</string>
+    <string name="preference_sync_health_connect_summary">Non connecté</string>
+    <string name="preference_sync_health_connect_unavailable">Non disponible sur cet appareil</string>
+    <string name="preference_sync_health_connect_update">Mettez à jour Health Connect pour utiliser la synchro</string>
+    <string name="preference_sync_health_connect_synced">Connecté · Dernière synchro %s</string>
+    <string name="preference_sync_health_connect_never_synced">Connecté · Pas encore synchronisé</string>
+    <string name="preference_sync_health_connect_last_failed">Connecté · Dernière synchro échouée</string>
+    <string name="health_connect_export">Health Connect</string>
+    <string name="health_connect_install_title">Health Connect non disponible</string>
+    <string name="health_connect_install_message">Health Connect n\'est pas installé sur cet appareil. Installez-le depuis le Play Store pour synchroniser vos entraînements.</string>
+    <string name="health_connect_update_message">Health Connect doit être mis à jour avant que Coxswain puisse synchroniser les entraînements.</string>
+    <string name="health_connect_install">Play Store</string>
+    <string name="health_connect_connect_title">Connecter Health Connect</string>
+    <string name="health_connect_connect_message">Coxswain écrira les entraînements d\'aviron terminés dans Health Connect : séance d\'exercice, distance, calories, fréquence cardiaque, vitesse et puissance. Vous pouvez révoquer l\'accès à tout moment dans Health Connect.</string>
+    <string name="health_connect_connect">Continuer</string>
+    <string name="health_connect_connected_toast">Health Connect connecté</string>
+    <string name="health_connect_permissions_denied">Les autorisations Health Connect n\'ont pas été accordées</string>
+    <string name="health_connect_disconnect_title">Déconnecter Health Connect ?</string>
+    <string name="health_connect_disconnect_message">Coxswain n\'écrira plus d\'entraînements dans Health Connect. Vous pourrez autoriser l\'accès à nouveau plus tard.</string>
+    <string name="health_connect_disconnect">Déconnecter</string>
+    <string name="health_connect_disconnected_toast">Health Connect déconnecté</string>
+    <string name="health_connect_not_connected_hint">Connectez d\'abord Health Connect dans Paramètres → Synchro</string>
+    <string name="health_connect_sync_started">Synchronisation vers Health Connect…</string>
+    <string name="health_connect_sync_failed_title">Échec de la synchronisation Health Connect</string>
+    <string name="health_connect_sync_failed_message">Ouvrez Coxswain et vérifiez Paramètres → Synchro.</string>
+    <string name="health_connect_rationale_title">Health Connect</string>
+    <string name="health_connect_rationale_text">Coxswain écrit les entraînements d\'aviron terminés dans Health Connect : séance d\'exercice, distance, calories, fréquence cardiaque, vitesse et puissance. Health Connect stocke ces données sur votre appareil et les partage uniquement avec les applications que vous autorisez. Vous pouvez révoquer l\'accès à tout moment dans les paramètres Health Connect.\n\nCoxswain n\'envoie pas ces données au développeur.</string>
+    <string name="health_connect_privacy_button">Politique de confidentialité</string>
+    <string name="sync_channel_name">Synchro</string>
+    <string name="sync_channel_description">État de la synchronisation des entraînements</string>
+
+    <string name="preference_sync_not_connected">Non connecté</string>
+    <string name="preference_sync_connected">Connecté · Dernière synchro %s</string>
+    <string name="preference_sync_never_synced">Connecté · Pas encore synchronisé</string>
+    <string name="preference_sync_last_failed">Connecté · Dernière synchro échouée</string>
+
+    <string name="preference_sync_intervals_title">Intervals.icu</string>
+    <string name="preference_sync_concept2_title">Concept2 Logbook</string>
+
+    <string name="intervals_connect_title">Connecter Intervals.icu</string>
+    <string name="intervals_connect_message">Collez votre clé API personnelle depuis Intervals.icu → Paramètres → Developer Settings.\n\nLa clé est stockée uniquement sur cet appareil et envoyée uniquement à Intervals.icu.</string>
+    <string name="intervals_key_hint">Clé API</string>
+    <string name="concept2_connect_title">Connecter Concept2 Logbook</string>
+    <string name="concept2_connect_message">Collez votre jeton personnel depuis Concept2 → Modifier le profil → Applications → Intégration API Concept2 Logbook.\n\nLe jeton est stocké uniquement sur cet appareil et envoyé uniquement à Concept2.</string>
+    <string name="concept2_token_hint">Jeton</string>
+
+    <string name="sync_connect">Connecter</string>
+    <string name="sync_disconnect">Déconnecter</string>
+    <string name="sync_open_website">Ouvrir le site</string>
+    <string name="sync_open_website_failed">Aucun navigateur disponible</string>
+    <string name="sync_connecting">Connexion…</string>
+    <string name="sync_connected_toast">%s connecté</string>
+    <string name="sync_disconnected_toast">%s déconnecté</string>
+    <string name="sync_invalid_token">Le service a refusé le jeton</string>
+    <string name="sync_connection_failed">Connexion impossible : %s</string>
+    <string name="sync_token_missing">Veuillez saisir un jeton</string>
+
+    <string name="intervals_disconnect_title">Déconnecter Intervals.icu ?</string>
+    <string name="intervals_disconnect_message">Coxswain n\'enverra plus d\'entraînements à Intervals.icu. Vous pourrez vous reconnecter plus tard.</string>
+    <string name="concept2_disconnect_title">Déconnecter Concept2 Logbook ?</string>
+    <string name="concept2_disconnect_message">Coxswain n\'enverra plus d\'entraînements à Concept2 Logbook. Vous pourrez vous reconnecter plus tard.</string>
+
+    <string name="intervals_export">Intervals.icu</string>
+    <string name="concept2_export">Concept2 Logbook</string>
+    <string name="intervals_sync_started">Envoi vers Intervals.icu…</string>
+    <string name="concept2_sync_started">Envoi vers Concept2 Logbook…</string>
+    <string name="intervals_not_connected_hint">Connectez d\'abord Intervals.icu dans Paramètres → Synchro</string>
+    <string name="concept2_not_connected_hint">Connectez d\'abord Concept2 Logbook dans Paramètres → Synchro</string>
+
+    <string name="sync_failed_title">Échec de la synchro %s</string>
+    <string name="sync_failed_message">Ouvrez Coxswain et vérifiez Paramètres → Synchro.</string>
+
+    <string name="action_multi_select">Sélectionner des entraînements</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_select_all">Tout sélectionner</string>
+    <string name="action_select_none">Tout désélectionner</string>
+    <string name="action_evaluate_selected">Marquer comme évalué</string>
+    <string name="action_unevaluate_selected">Marquer comme non évalué</string>
+
+    <string name="selection_title">%1$d sélectionné(s)</string>
+    <string name="export_selected_title">Exporter %1$d entraînements</string>
+    <string name="selection_delete_title">Supprimer les entraînements ?</string>
+    <string name="selection_delete_message">Supprimer %1$d entraînements sélectionnés ? La suppression est irréversible !</string>
+    <string name="selection_evaluated">%1$d entraînements marqués comme évalués</string>
+    <string name="selection_unevaluated">%1$d entraînements marqués comme non évalués</string>
+
+    <string name="calendar_export_finished_multiple">%1$d événements insérés dans le calendrier</string>
+    <string name="calendar_export_permission_required">Autorisation du calendrier requise</string>
+    <string name="garmin_export_finished_multiple">%1$d entraînements exportés vers %2$s</string>
+    <string name="share_workouts_subject">Entraînements Coxswain</string>
 </resources>
