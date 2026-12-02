@@ -38,12 +38,14 @@ public abstract class BaseSyncWorker extends Worker {
         try {
             sync(context, id);
 
+            SyncManager.clearLastError(context, provider());
             SyncManager.setLastSync(context, provider(), System.currentTimeMillis(), true);
             return Result.success();
         } catch (Concept2Client.SyncException ex) {
             // Invalid workout data: retrying will not help.
             Log.w(Coxswain.TAG, provider() + " sync rejected", ex);
 
+            SyncManager.setLastError(context, provider(), ex.getMessage());
             SyncManager.setLastSync(context, provider(), System.currentTimeMillis(), false);
             SyncNotifications.failed(context, context.getString(providerNameRes()), ex.getMessage());
 
@@ -52,6 +54,7 @@ public abstract class BaseSyncWorker extends Worker {
             Log.w(Coxswain.TAG, provider() + " authentication failed", ex);
 
             SyncManager.disconnect(context, provider());
+            SyncManager.setLastError(context, provider(), ex.getMessage());
             SyncManager.setLastSync(context, provider(), System.currentTimeMillis(), false);
             SyncNotifications.failed(context, context.getString(providerNameRes()), ex.getMessage());
 
@@ -59,14 +62,23 @@ public abstract class BaseSyncWorker extends Worker {
         } catch (Exception ex) {
             Log.w(Coxswain.TAG, provider() + " sync failed", ex);
 
+            SyncManager.setLastError(context, provider(), describe(ex));
             SyncManager.setLastSync(context, provider(), System.currentTimeMillis(), false);
 
             if (getRunAttemptCount() >= 3) {
-                SyncNotifications.failed(context, context.getString(providerNameRes()), ex.getMessage());
+                SyncNotifications.failed(context, context.getString(providerNameRes()), describe(ex));
                 return Result.failure();
             }
 
             return Result.retry();
         }
+    }
+
+    private static String describe(Exception ex) {
+        String message = ex.getMessage();
+        if (message == null || message.length() == 0) {
+            message = ex.getClass().getSimpleName();
+        }
+        return message;
     }
 }

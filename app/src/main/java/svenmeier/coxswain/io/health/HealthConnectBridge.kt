@@ -275,16 +275,32 @@ object HealthConnectBridge {
         // the workout in Google Health) missing without any visible reason.
         val failures = mutableListOf<String>()
         var inserted = 0
+        var sessionStored = false
+        var sessionError = ""
         for ((name, record) in records) {
             try {
-                runBlocking { client.insertRecords(listOf(record)) }
+                val response = runBlocking { client.insertRecords(listOf(record)) }
+                Log.i(Coxswain.TAG, "Health Connect stored $name for workout $workoutId"
+                        + " as " + response.recordIdsList)
                 inserted++
+                if (name == "exercise session") {
+                    sessionStored = true
+                }
             } catch (ex: Exception) {
-                Log.w(Coxswain.TAG, "Health Connect rejected $name", ex)
+                Log.w(Coxswain.TAG, "Health Connect rejected $name for workout $workoutId", ex)
                 failures += name
+                val message = ex.message ?: ex.javaClass.simpleName
+                if (name == "exercise session") {
+                    sessionError = message
+                }
             }
         }
 
+        if (!sessionStored) {
+            // Without the session the workout will not show up, retry later.
+            throw IOException("Health Connect rejected the exercise session"
+                    + (if (sessionError.isEmpty()) "" else ": $sessionError"))
+        }
         if (inserted == 0) {
             throw IOException(
                 "Health Connect rejected all records: " + failures.joinToString(", "))

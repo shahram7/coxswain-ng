@@ -53,6 +53,16 @@ public class Concept2Client {
         }
     }
 
+    /**
+     * Concept2 accepted the token but could not resolve the Logbook account.
+     * The connection is kept so the reason stays visible in Settings.
+     */
+    public static class AccountException extends SyncException {
+        public AccountException(String message) {
+            super(message);
+        }
+    }
+
     public static class User {
         public final long id;
         public final String username;
@@ -68,8 +78,8 @@ public class Concept2Client {
      *
      * <p>Concept2 answers HTTP 404 with {@code "user not found"} when the
      * request is authenticated but the token does not resolve to an account
-     * (for example a token from a different environment or a token belonging
-     * to a deleted account).</p>
+     * (for example a token created on log-dev.concept2.com and used against
+     * production).</p>
      */
     public static User validate(String token) throws IOException {
         Request request = new Request.Builder()
@@ -82,8 +92,9 @@ public class Concept2Client {
         try (Response response = CLIENT.newCall(request).execute()) {
             checkAuth(response);
             if (response.code() == 404) {
-                throw new AuthException("Concept2 accepted the token but could not find the account ("
-                        + errorBody(response) + "). Generate a new token.");
+                throw new AccountException("Concept2 could not resolve the account for this token ("
+                        + errorBody(response) + "). Create a new token at log.concept2.com"
+                        + " (not log-dev.concept2.com) and connect again.");
             }
             if (!response.isSuccessful()) {
                 throw new IOException("Concept2 Logbook returned HTTP " + response.code()
@@ -107,10 +118,48 @@ public class Concept2Client {
         }
     }
 
+    /**
+     * Checks whether the token may upload results.
+     *
+     * <p>Deleting a result id that does not exist is a harmless probe: a token
+     * with write access gets "This workout does not exist for this user", a
+     * read-only token is rejected, and an unresolvable account gets
+     * "user not found". Nothing is created or deleted.</p>
+     *
+     * @return {@code true} if writing is allowed, {@code false} if Concept2
+     *         refused, {@code null} if the answer is inconclusive
+     */
+    public static Boolean canWrite(String token, long userId) {
+        Request request = new Request.Builder()
+                .url(BASE + "/api/users/" + (userId > 0 ? Long.toString(userId) : "me") + "/results/0")
+                .header("Authorization", "Bearer " + token)
+                .header("Accept", ACCEPT)
+                .header("X-Client-Version", BuildConfig.VERSION_NAME)
+                .delete()
+                .build();
+
+        try (Response response = CLIENT.newCall(request).execute()) {
+            if (response.code() == 403) {
+                return false;
+            }
+            if (response.code() == 404) {
+                return !isUserNotFound(errorBody(response));
+            }
+            return response.isSuccessful() ? Boolean.TRUE : null;
+        } catch (IOException ex) {
+            return null;
+        }
+    }
+
     public static void upload(android.content.Context context, long workoutId) throws IOException {
         String token = SyncManager.getConcept2Token(context);
         if (token == null || token.length() == 0) {
             throw new AuthException("Concept2 Logbook token missing");
+        }
+        if (!SyncManager.canWriteConcept2(context)) {
+            throw new SyncException("Concept2 does not allow uploading results with this token."
+                    + " Personal tokens can be read-only; writing needs an OAuth application"
+                    + " approved by Concept2.");
         }
 
         Gym gym = Gym.instance(context);
@@ -206,8 +255,9 @@ public class Concept2Client {
                 if (!"me".equals(user) && post(token, result, "me")) {
                     return;
                 }
-                throw new AuthException("Concept2 could not find the logbook account for this token"
-                        + " (" + error + "). Generate a new token in Edit Profile → Applications.");
+                throw new AccountException("Concept2 could not find the logbook account for this token"
+                        + " (" + error + "). Make sure the token was created at log.concept2.com"
+                        + " (not log-dev.concept2.com) and generate a new one.");
             }
             if (response.code() == 422) {
                 throw new SyncException("Concept2 rejected the workout: " + error);

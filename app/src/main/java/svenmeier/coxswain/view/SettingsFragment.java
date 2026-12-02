@@ -366,7 +366,13 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         if (last == 0) {
             healthConnectPreference.setSummary(R.string.preference_sync_health_connect_never_synced);
         } else if (!SyncManager.wasLastSyncSuccessful(getContext(), SyncManager.HEALTH_CONNECT)) {
-            healthConnectPreference.setSummary(R.string.preference_sync_health_connect_last_failed);
+            String error = SyncManager.getLastError(getContext(), SyncManager.HEALTH_CONNECT);
+            if (error.length() > 0) {
+                healthConnectPreference.setSummary(
+                        getString(R.string.preference_sync_last_failed_detail, shorten(error)));
+            } else {
+                healthConnectPreference.setSummary(R.string.preference_sync_health_connect_last_failed);
+            }
         } else {
             CharSequence relative = DateUtils.getRelativeTimeSpanString(
                     last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
@@ -400,14 +406,25 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             if (SyncManager.CONCEPT2.equals(provider)) {
                 String username = SyncManager.getConcept2Username(context);
                 if (username.length() > 0) {
-                    preference.setSummary(
-                            getString(R.string.preference_sync_connected_as, username));
+                    if (SyncManager.canWriteConcept2(context)) {
+                        preference.setSummary(
+                                getString(R.string.preference_sync_connected_as, username));
+                    } else {
+                        preference.setSummary(
+                                getString(R.string.preference_sync_concept2_read_only, username));
+                    }
                     return;
                 }
             }
             preference.setSummary(R.string.preference_sync_never_synced);
         } else if (!SyncManager.wasLastSyncSuccessful(context, provider)) {
-            preference.setSummary(R.string.preference_sync_last_failed);
+            String error = SyncManager.getLastError(context, provider);
+            if (error.length() > 0) {
+                preference.setSummary(
+                        getString(R.string.preference_sync_last_failed_detail, shorten(error)));
+            } else {
+                preference.setSummary(R.string.preference_sync_last_failed);
+            }
         } else {
             CharSequence relative = DateUtils.getRelativeTimeSpanString(
                     last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
@@ -415,8 +432,15 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
     }
 
-    private void openSyncProvider(String provider) {
-        Context context = getContext();
+    private static String shorten(String text) {
+        String single = text.replace('\n', ' ').replace('\r', ' ').trim();
+        if (single.length() > 300) {
+            single = single.substring(0, 297) + "…";
+        }
+        return single;
+    }
+
+    private void openSyncProvider(String provider) {        Context context = getContext();
         if (context == null) {
             return;
         }
@@ -497,11 +521,13 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             @Override
             public void run() {
                 Concept2Client.User concept2User = null;
+                Boolean concept2Write = null;
                 try {
                     if (SyncManager.INTERVALS.equals(provider)) {
                         IntervalsClient.validate(value);
                     } else {
                         concept2User = Concept2Client.validate(value);
+                        concept2Write = Concept2Client.canWrite(value, concept2User.id);
                     }
                 } catch (IntervalsClient.AuthException | Concept2Client.AuthException ex) {
                     showSyncError(R.string.sync_connection_failed, ex.getMessage());
@@ -518,6 +544,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     if (concept2User != null) {
                         SyncManager.setConcept2Account(context, concept2User.id, concept2User.username);
                     }
+                    if (concept2Write != null) {
+                        SyncManager.setConcept2CanWrite(context, concept2Write);
+                    }
                 }
 
                 // Connecting an integration implies that workouts should be
@@ -525,6 +554,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 SyncManager.setAutoSyncEnabled(context, true);
 
                 final Concept2Client.User user = concept2User;
+                final Boolean writeAllowed = concept2Write;
                 final int recent = SyncManager.syncRecent(context, provider, 30);
 
                 if (getActivity() == null) {
@@ -541,6 +571,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                         } else {
                             Toast.makeText(context,
                                     getString(R.string.sync_connected_toast, getString(providerTitleRes(provider))),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                        if (writeAllowed != null && !writeAllowed) {
+                            Toast.makeText(context,
+                                    getString(R.string.concept2_read_only,
+                                            user != null ? user.username : ""),
                                     Toast.LENGTH_LONG).show();
                         }
                         if (recent > 0) {

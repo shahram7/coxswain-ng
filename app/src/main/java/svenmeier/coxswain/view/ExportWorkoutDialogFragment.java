@@ -108,6 +108,14 @@ public class ExportWorkoutDialogFragment extends DialogFragment {
 									return;
 								}
 
+								if (!SyncManager.canWriteConcept2(getActivity())) {
+									Toast.makeText(getActivity(),
+											R.string.concept2_read_only_export_hint,
+											Toast.LENGTH_LONG).show();
+									startActivity(SettingsActivity.createIntent(getActivity()));
+									return;
+								}
+
 								if (SyncManager.syncNow(getActivity(), SyncManager.CONCEPT2, workouts)) {
 									Toast.makeText(getActivity(),
 											R.string.concept2_sync_started,

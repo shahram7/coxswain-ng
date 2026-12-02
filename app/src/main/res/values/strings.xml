@@ -388,6 +388,7 @@
     <string name="preference_sync_connected_as">Connected as %1$s</string>
     <string name="preference_sync_never_synced">Connected · Not synced yet</string>
     <string name="preference_sync_last_failed">Connected · Last sync failed</string>
+    <string name="preference_sync_last_failed_detail">Connected · Last sync failed: %1$s</string>
 
     <string name="preference_sync_intervals" translatable="false">preference_sync_intervals</string>
     <string name="preference_sync_intervals_title">Intervals.icu</string>
@@ -423,6 +424,10 @@
     <string name="intervals_disconnect_message">Coxswain will no longer upload workouts to Intervals.icu. You can connect again later.</string>
     <string name="concept2_disconnect_title">Disconnect Concept2 Logbook?</string>
     <string name="concept2_disconnect_message">Coxswain will no longer upload workouts to Concept2 Logbook. You can connect again later.</string>
+
+    <string name="concept2_read_only">%1$s: Concept2 does not allow this token to upload results. Personal tokens may be read-only; writing requires an OAuth application approved by Concept2. You can still connect and view your Logbook.</string>
+    <string name="preference_sync_concept2_read_only">Connected as %1$s · upload not allowed</string>
+    <string name="concept2_read_only_export_hint">The connected Concept2 token cannot upload results. See Settings → Sync.</string>
 
     <string name="intervals_export">Intervals.icu</string>
     <string name="concept2_export">Concept2 Logbook</string>

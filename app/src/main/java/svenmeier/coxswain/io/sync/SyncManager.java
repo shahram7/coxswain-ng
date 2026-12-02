@@ -64,6 +64,8 @@ public class SyncManager {
         } else if (CONCEPT2.equals(provider)) {
             setConcept2Token(context, "");
             setConcept2Account(context, 0L, "");
+            setConcept2CanWrite(context, true);
+            clearLastError(context, CONCEPT2);
         }
     }
 
@@ -106,8 +108,43 @@ public class SyncManager {
         return credentials(context).getString("concept2_username", "");
     }
 
+    /**
+     * Whether Concept2 allowed uploading results with the connected token.
+     * Defaults to {@code true} until Concept2 says otherwise.
+     */
+    public static boolean canWriteConcept2(Context context) {
+        return credentials(context).getBoolean("concept2_can_write", true);
+    }
+
+    public static void setConcept2CanWrite(Context context, boolean canWrite) {
+        credentials(context).edit().putBoolean("concept2_can_write", canWrite).apply();
+    }
+
     private static android.content.SharedPreferences credentials(Context context) {
         return context.getSharedPreferences("sync_credentials", Context.MODE_PRIVATE);
+    }
+
+    /**
+     * Stores the last failure so it can be shown in Settings instead of only
+     * in a notification that is easy to miss.
+     */
+    public static void setLastError(Context context, String provider, String message) {
+        android.content.SharedPreferences preferences =
+                context.getSharedPreferences("sync_diagnostics", Context.MODE_PRIVATE);
+        preferences.edit()
+                .putString(provider + "_error", message == null ? "" : message)
+                .putLong(provider + "_error_time", System.currentTimeMillis())
+                .apply();
+    }
+
+    public static String getLastError(Context context, String provider) {
+        return context.getSharedPreferences("sync_diagnostics", Context.MODE_PRIVATE)
+                .getString(provider + "_error", "");
+    }
+
+    public static void clearLastError(Context context, String provider) {
+        context.getSharedPreferences("sync_diagnostics", Context.MODE_PRIVATE)
+                .edit().remove(provider + "_error").apply();
     }
 
     public static void setLastSync(Context context, String provider, long time, boolean success) {

@@ -1,3 +1,10 @@
+9.3.2
+ - Sync failures now stay visible in Settings → Sync (the exact message from Health Connect / Concept2 Logbook), instead of only in a notification
+ - Concept2 Logbook: the connect dialog reports the account and whether Concept2 allows uploading with the token
+ - Concept2 Logbook: a read-only token is detected up front; uploads are blocked with an explanation instead of failing silently
+ - Concept2 Logbook: an unresolvable account no longer disconnects the token, so the error remains visible
+ - Health Connect: inserted record ids and rejected data types are logged
+
 9.3.1
  - Health Connect: workouts were only written when "Sync after workout" was enabled (off by default); connecting now enables it and uploads the last 30 days
  - Health Connect: a rejected heart rate/speed/power record no longer discards the whole workout; the exercise session is always written separately
