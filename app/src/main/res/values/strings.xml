@@ -367,7 +367,7 @@
     <string name="health_connect_connect_title">Connect Health Connect</string>
     <string name="health_connect_connect_message">Coxswain will write completed rowing workouts to Health Connect: exercise session, distance, calories, heart rate, speed and power. You can revoke access at any time in Health Connect.</string>
     <string name="health_connect_connect">Continue</string>
-    <string name="health_connect_connected_toast">Health Connect connected</string>
+    <string name="health_connect_connected_toast">Health Connect connected. Allow Health Connect in Google Health under Connections → Partner apps to see workouts there.</string>
     <string name="health_connect_permissions_denied">Health Connect permissions were not granted</string>
     <string name="health_connect_disconnect_title">Disconnect Health Connect?</string>
     <string name="health_connect_disconnect_message">Coxswain will no longer write workouts to Health Connect. You can grant access again later.</string>
@@ -385,6 +385,7 @@
 
     <string name="preference_sync_not_connected">Not connected</string>
     <string name="preference_sync_connected">Connected · Last sync %s</string>
+    <string name="preference_sync_connected_as">Connected as %1$s</string>
     <string name="preference_sync_never_synced">Connected · Not synced yet</string>
     <string name="preference_sync_last_failed">Connected · Last sync failed</string>
 
@@ -411,6 +412,8 @@
     <string name="sync_open_website_failed">No browser available</string>
     <string name="sync_connecting">Connecting…</string>
     <string name="sync_connected_toast">%s connected</string>
+    <string name="sync_connected_as">%1$s connected as %2$s</string>
+    <string name="sync_recent_started">Uploading %1$d recent workouts to %2$s</string>
     <string name="sync_disconnected_toast">%s disconnected</string>
     <string name="sync_invalid_token">The service rejected the token</string>
     <string name="sync_connection_failed">Could not connect: %s</string>

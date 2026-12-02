@@ -86,14 +86,29 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     }
 
                     boolean connected = granted != null
-                            && granted.containsAll(HealthConnectBridge.requiredPermissions());
+                            && granted.contains(HealthConnectBridge.workoutPermission());
 
                     SyncManager.setHealthConnectConnected(context, connected);
+                    if (connected) {
+                        // Connecting an integration implies that workouts
+                        // should be written from now on.
+                        SyncManager.setAutoSyncEnabled(context, true);
+                    }
 
                     Toast.makeText(context,
                             connected ? R.string.health_connect_connected_toast
                                     : R.string.health_connect_permissions_denied,
                             Toast.LENGTH_LONG).show();
+
+                    if (connected) {
+                        final Context appContext = context.getApplicationContext();
+                        new Thread(new Runnable() {
+                            @Override
+                            public void run() {
+                                SyncManager.syncRecent(appContext, SyncManager.HEALTH_CONNECT, 30);
+                            }
+                        }, "health-connect-recent").start();
+                    }
 
                     refreshHealthConnect();
                 });
@@ -316,7 +331,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             public void run() {
                 boolean connected;
                 try {
-                    connected = HealthConnectBridge.hasAllPermissions(context);
+                    connected = HealthConnectBridge.canWriteWorkouts(context);
                 } catch (Exception ex) {
                     connected = false;
                 }
@@ -382,6 +397,14 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         long last = SyncManager.getLastSync(context, provider);
         if (last == 0) {
+            if (SyncManager.CONCEPT2.equals(provider)) {
+                String username = SyncManager.getConcept2Username(context);
+                if (username.length() > 0) {
+                    preference.setSummary(
+                            getString(R.string.preference_sync_connected_as, username));
+                    return;
+                }
+            }
             preference.setSummary(R.string.preference_sync_never_synced);
         } else if (!SyncManager.wasLastSyncSuccessful(context, provider)) {
             preference.setSummary(R.string.preference_sync_last_failed);
@@ -473,14 +496,15 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         new Thread(new Runnable() {
             @Override
             public void run() {
+                Concept2Client.User concept2User = null;
                 try {
                     if (SyncManager.INTERVALS.equals(provider)) {
                         IntervalsClient.validate(value);
                     } else {
-                        Concept2Client.validate(value);
+                        concept2User = Concept2Client.validate(value);
                     }
                 } catch (IntervalsClient.AuthException | Concept2Client.AuthException ex) {
-                    showSyncError(R.string.sync_invalid_token, null);
+                    showSyncError(R.string.sync_connection_failed, ex.getMessage());
                     return;
                 } catch (Exception ex) {
                     showSyncError(R.string.sync_connection_failed, ex.getMessage());
@@ -491,7 +515,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     SyncManager.setIntervalsApiKey(context, value);
                 } else {
                     SyncManager.setConcept2Token(context, value);
+                    if (concept2User != null) {
+                        SyncManager.setConcept2Account(context, concept2User.id, concept2User.username);
+                    }
                 }
+
+                // Connecting an integration implies that workouts should be
+                // written from now on.
+                SyncManager.setAutoSyncEnabled(context, true);
+
+                final Concept2Client.User user = concept2User;
+                final int recent = SyncManager.syncRecent(context, provider, 30);
 
                 if (getActivity() == null) {
                     return;
@@ -499,9 +533,22 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 getActivity().runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        Toast.makeText(context,
-                                getString(R.string.sync_connected_toast, getString(providerTitleRes(provider))),
-                                Toast.LENGTH_LONG).show();
+                        if (user != null && user.username != null && user.username.length() > 0) {
+                            Toast.makeText(context,
+                                    getString(R.string.sync_connected_as,
+                                            getString(providerTitleRes(provider)), user.username),
+                                    Toast.LENGTH_LONG).show();
+                        } else {
+                            Toast.makeText(context,
+                                    getString(R.string.sync_connected_toast, getString(providerTitleRes(provider))),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                        if (recent > 0) {
+                            Toast.makeText(context,
+                                    getString(R.string.sync_recent_started, recent,
+                                            getString(providerTitleRes(provider))),
+                                    Toast.LENGTH_LONG).show();
+                        }
                         refreshSyncProviders();
                     }
                 });
@@ -591,7 +638,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             public void run() {
                 boolean connected;
                 try {
-                    connected = HealthConnectBridge.hasAllPermissions(context);
+                    connected = HealthConnectBridge.canWriteWorkouts(context);
                 } catch (Exception ex) {
                     connected = false;
                 }

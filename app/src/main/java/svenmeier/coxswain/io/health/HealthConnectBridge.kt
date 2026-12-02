@@ -2,6 +2,7 @@ package svenmeier.coxswain.io.health
 
 import android.content.Context
 import android.os.Build
+import android.util.Log
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
@@ -21,9 +22,11 @@ import androidx.health.connect.client.units.metersPerSecond
 import androidx.health.connect.client.units.watts
 import kotlinx.coroutines.runBlocking
 import propoid.db.Reference
+import svenmeier.coxswain.Coxswain
 import svenmeier.coxswain.Gym
 import svenmeier.coxswain.gym.Snapshot
 import svenmeier.coxswain.gym.Workout
+import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 
@@ -38,14 +41,26 @@ object HealthConnectBridge {
     @JvmField
     val STATUS_UPDATE_REQUIRED = HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED
 
+    /**
+     * An exercise session is the record that makes a workout visible in
+     * Health Connect and in apps reading from it (like Google Health).
+     */
+    private val sessionPermission = HealthPermission.getWritePermission(ExerciseSessionRecord::class)
+
     private val permissions = setOf(
-        HealthPermission.getWritePermission(ExerciseSessionRecord::class),
+        sessionPermission,
         HealthPermission.getWritePermission(DistanceRecord::class),
         HealthPermission.getWritePermission(TotalCaloriesBurnedRecord::class),
         HealthPermission.getWritePermission(HeartRateRecord::class),
         HealthPermission.getWritePermission(SpeedRecord::class),
         HealthPermission.getWritePermission(PowerRecord::class),
     )
+
+    /**
+     * The permission that is required for a workout to show up at all.
+     */
+    @JvmStatic
+    fun workoutPermission(): String = sessionPermission
 
     @JvmStatic
     fun requiredPermissions(): Set<String> = permissions
@@ -57,10 +72,35 @@ object HealthConnectBridge {
     @JvmStatic
     fun sdkStatus(context: Context): Int = HealthConnectClient.getSdkStatus(context)
 
+    /**
+     * Writing an exercise session is enough for a workout to be visible, the
+     * other data types are optional. Requiring all permissions would leave
+     * users without a connection if they granted only some of them.
+     */
+    @JvmStatic
+    fun canWriteWorkouts(context: Context): Boolean = runBlocking {
+        try {
+            HealthConnectClient.getOrCreate(context)
+                .permissionController
+                .getGrantedPermissions()
+                .contains(sessionPermission)
+        } catch (ex: Exception) {
+            Log.w(Coxswain.TAG, "reading Health Connect permissions failed", ex)
+            false
+        }
+    }
+
     @JvmStatic
     fun hasAllPermissions(context: Context): Boolean = runBlocking {
-        val client = HealthConnectClient.getOrCreate(context)
-        client.permissionController.getGrantedPermissions().containsAll(permissions)
+        try {
+            HealthConnectClient.getOrCreate(context)
+                .permissionController
+                .getGrantedPermissions()
+                .containsAll(permissions)
+        } catch (ex: Exception) {
+            Log.w(Coxswain.TAG, "reading Health Connect permissions failed", ex)
+            false
+        }
     }
 
     @JvmStatic
@@ -70,13 +110,16 @@ object HealthConnectBridge {
         }
     }
 
+    /**
+     * @return data types Health Connect refused to store (may be partial)
+     */
     @JvmStatic
-    fun writeWorkout(context: Context, workoutId: Long) {
+    fun writeWorkout(context: Context, workoutId: Long): List<String> {
         val gym = Gym.instance(context)
         val workout = gym.get(Reference(Workout::class.java, workoutId))
         // The propoid list is cursor-backed and can only be iterated once.
         val snapshots = gym.getSnapshots(workout).list().toList()
-        writeWorkout(context, workoutId, workout, snapshots)
+        return writeWorkout(context, workoutId, workout, snapshots)
     }
 
     private fun writeWorkout(
@@ -84,19 +127,33 @@ object HealthConnectBridge {
         workoutId: Long,
         workout: Workout,
         snapshots: List<Snapshot>,
-    ) {
-        val start = Instant.ofEpochMilli(workout.start.get())
+    ): List<String> {
+        val now = System.currentTimeMillis()
+        val startMillis = workout.start.get().takeIf { it > 0 } ?: (now - workout.duration.get() * 1000L)
+        val start = Instant.ofEpochMilli(startMillis)
         val duration = workout.duration.get().coerceAtLeast(1)
         val end = start.plusSeconds(duration.toLong())
         val zone = ZoneId.systemDefault()
         val startOffset = zone.rules.getOffset(start)
         val endOffset = zone.rules.getOffset(end)
-        val version = System.currentTimeMillis()
+        val version = now
         val device = Device(type = Device.TYPE_PHONE, manufacturer = "Coxswain", model = Build.MODEL)
 
         val client = HealthConnectClient.getOrCreate(context)
-        val granted = runBlocking { client.permissionController.getGrantedPermissions() }
-        val records = mutableListOf<Record>()
+        val granted = runBlocking {
+            try {
+                client.permissionController.getGrantedPermissions()
+            } catch (ex: Exception) {
+                Log.w(Coxswain.TAG, "reading Health Connect permissions failed", ex)
+                emptySet()
+            }
+        }
+
+        if (sessionPermission !in granted) {
+            throw SecurityException("No Health Connect permission granted")
+        }
+
+        val records = mutableListOf<Pair<String, Record>>()
 
         fun metadata(suffix: String) = Metadata.activelyRecorded(
             device = device,
@@ -104,8 +161,8 @@ object HealthConnectBridge {
             clientRecordVersion = version,
         )
 
-        if (HealthPermission.getWritePermission(ExerciseSessionRecord::class) in granted) {
-            records += ExerciseSessionRecord(
+        if (sessionPermission in granted) {
+            records += "exercise session" to ExerciseSessionRecord(
                 startTime = start,
                 startZoneOffset = startOffset,
                 endTime = end,
@@ -119,7 +176,7 @@ object HealthConnectBridge {
 
         val distance = workout.distance.get()
         if (distance > 0 && HealthPermission.getWritePermission(DistanceRecord::class) in granted) {
-            records += DistanceRecord(
+            records += "distance" to DistanceRecord(
                 startTime = start,
                 startZoneOffset = startOffset,
                 endTime = end,
@@ -131,7 +188,7 @@ object HealthConnectBridge {
 
         val energy = workout.energy.get()
         if (energy > 0 && HealthPermission.getWritePermission(TotalCaloriesBurnedRecord::class) in granted) {
-            records += TotalCaloriesBurnedRecord(
+            records += "calories" to TotalCaloriesBurnedRecord(
                 startTime = start,
                 startZoneOffset = startOffset,
                 endTime = end,
@@ -153,7 +210,7 @@ object HealthConnectBridge {
                     null
                 }
             }
-            addSeries(records, samples) { chunk, chunkIndex ->
+            addSeries(records, "heart rate", samples) { chunk, chunkIndex ->
                 HeartRateRecord(
                     startTime = chunk.first().time,
                     startZoneOffset = zone.rules.getOffset(chunk.first().time),
@@ -177,7 +234,7 @@ object HealthConnectBridge {
                     null
                 }
             }
-            addSeries(records, samples) { chunk, chunkIndex ->
+            addSeries(records, "speed", samples) { chunk, chunkIndex ->
                 SpeedRecord(
                     startTime = chunk.first().time,
                     startZoneOffset = zone.rules.getOffset(chunk.first().time),
@@ -201,7 +258,7 @@ object HealthConnectBridge {
                     null
                 }
             }
-            addSeries(records, samples) { chunk, chunkIndex ->
+            addSeries(records, "power", samples) { chunk, chunkIndex ->
                 PowerRecord(
                     startTime = chunk.first().time,
                     startZoneOffset = zone.rules.getOffset(chunk.first().time),
@@ -213,17 +270,38 @@ object HealthConnectBridge {
             }
         }
 
-        if (records.isEmpty()) {
-            throw SecurityException("No Health Connect permission granted")
+        // Insert record by record: a single unsupported record used to make
+        // the complete batch fail, which left the exercise session (and thus
+        // the workout in Google Health) missing without any visible reason.
+        val failures = mutableListOf<String>()
+        var inserted = 0
+        for ((name, record) in records) {
+            try {
+                runBlocking { client.insertRecords(listOf(record)) }
+                inserted++
+            } catch (ex: Exception) {
+                Log.w(Coxswain.TAG, "Health Connect rejected $name", ex)
+                failures += name
+            }
         }
 
-        runBlocking { client.insertRecords(records) }
+        if (inserted == 0) {
+            throw IOException(
+                "Health Connect rejected all records: " + failures.joinToString(", "))
+        }
+
+        return failures
     }
 
-    private fun <T> addSeries(records: MutableList<Record>, samples: List<T>, create: (List<T>, Int) -> Record) {
+    private fun <T> addSeries(
+        records: MutableList<Pair<String, Record>>,
+        name: String,
+        samples: List<T>,
+        create: (List<T>, Int) -> Record,
+    ) {
         samples.chunked(60).forEachIndexed { index, chunk ->
             if (chunk.isNotEmpty()) {
-                records += create(chunk, index)
+                records += "$name ${index + 1}" to create(chunk, index)
             }
         }
     }

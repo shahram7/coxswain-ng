@@ -40,6 +40,14 @@ public abstract class BaseSyncWorker extends Worker {
 
             SyncManager.setLastSync(context, provider(), System.currentTimeMillis(), true);
             return Result.success();
+        } catch (Concept2Client.SyncException ex) {
+            // Invalid workout data: retrying will not help.
+            Log.w(Coxswain.TAG, provider() + " sync rejected", ex);
+
+            SyncManager.setLastSync(context, provider(), System.currentTimeMillis(), false);
+            SyncNotifications.failed(context, context.getString(providerNameRes()), ex.getMessage());
+
+            return Result.failure();
         } catch (SecurityException | IntervalsClient.AuthException | Concept2Client.AuthException ex) {
             Log.w(Coxswain.TAG, provider() + " authentication failed", ex);
 

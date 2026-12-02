@@ -16,6 +16,7 @@ import java.util.List;
 
 import propoid.db.aspect.Row;
 import propoid.util.content.Preference;
+import svenmeier.coxswain.Gym;
 import svenmeier.coxswain.R;
 import svenmeier.coxswain.gym.Workout;
 
@@ -30,6 +31,10 @@ public class SyncManager {
 
     public static boolean isAutoSyncEnabled(Context context) {
         return Preference.getBoolean(context, R.string.preference_sync_auto).fallback(false).get();
+    }
+
+    public static void setAutoSyncEnabled(Context context, boolean enabled) {
+        Preference.getBoolean(context, R.string.preference_sync_auto).set(enabled);
     }
 
     public static boolean isConnected(Context context, String provider) {
@@ -58,6 +63,7 @@ public class SyncManager {
             setIntervalsApiKey(context, "");
         } else if (CONCEPT2.equals(provider)) {
             setConcept2Token(context, "");
+            setConcept2Account(context, 0L, "");
         }
     }
 
@@ -79,6 +85,25 @@ public class SyncManager {
 
     public static void setConcept2Token(Context context, String token) {
         credentials(context).edit().putString("concept2_token", token).apply();
+    }
+
+    /**
+     * Numeric Concept2 user id of the connected account (0 if unknown).
+     * Uploads use it instead of the "me" shorthand.
+     */
+    public static long getConcept2UserId(Context context) {
+        return credentials(context).getLong("concept2_user_id", 0L);
+    }
+
+    public static void setConcept2Account(Context context, long userId, String username) {
+        credentials(context).edit()
+                .putLong("concept2_user_id", userId)
+                .putString("concept2_username", username == null ? "" : username)
+                .apply();
+    }
+
+    public static String getConcept2Username(Context context) {
+        return credentials(context).getString("concept2_username", "");
     }
 
     private static android.content.SharedPreferences credentials(Context context) {
@@ -156,6 +181,38 @@ public class SyncManager {
         boolean enqueued = false;
         for (Workout workout : workouts) {
             enqueued |= enqueue(context, provider, workout, true);
+        }
+        return enqueued;
+    }
+
+    /**
+     * Enqueue a manual sync for all workouts of the last days regardless of
+     * the auto-sync setting.
+     *
+     * @return number of enqueued workouts
+     */
+    public static int syncRecent(Context context, String provider, int days) {
+        if (!isConnected(context, provider)) {
+            return 0;
+        }
+
+        long to = System.currentTimeMillis();
+        long from = to - days * 24L * 60L * 60L * 1000L;
+
+        int enqueued = 0;
+        List<Workout> workouts = Gym.instance(context).getWorkouts().list();
+        try {
+            for (Workout workout : workouts) {
+                long start = workout.start.get();
+                if (start < from || start >= to) {
+                    continue;
+                }
+                if (enqueue(context, provider, workout, false)) {
+                    enqueued++;
+                }
+            }
+        } finally {
+            workouts.clear();
         }
         return enqueued;
     }

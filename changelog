@@ -1,3 +1,11 @@
+9.3.1
+ - Health Connect: workouts were only written when "Sync after workout" was enabled (off by default); connecting now enables it and uploads the last 30 days
+ - Health Connect: a rejected heart rate/speed/power record no longer discards the whole workout; the exercise session is always written separately
+ - Health Connect: exercises are written even if only some data permissions were granted
+ - Concept2 Logbook: connecting now verifies the actual account and shows its name; uploads use the numeric user id
+ - Concept2 Logbook: "404 user not found" is reported with the account-level cause instead of a raw HTTP error
+ - Concept2 Logbook: valid timezone ids and no future/1970 dates; invalid workouts are no longer retried
+
 9.3.0
  - multiple selection in the workout tab: long-press or use the toolbar to bulk export, share as ZIP, sync, evaluate or delete workouts
 

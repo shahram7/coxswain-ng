@@ -18,3 +18,6 @@ shell.nix
 # Gradle/Android build output of bundled modules
 propoid/**/build/
 app/build/
+
+# Never publish App Bundles as release assets
+*.aab

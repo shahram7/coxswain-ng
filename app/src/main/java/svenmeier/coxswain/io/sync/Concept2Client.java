@@ -16,6 +16,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 import propoid.db.Match;
 import propoid.db.Reference;
+import svenmeier.coxswain.BuildConfig;
 import svenmeier.coxswain.Gym;
 import svenmeier.coxswain.gym.Snapshot;
 import svenmeier.coxswain.gym.Workout;
@@ -29,6 +30,7 @@ import svenmeier.coxswain.gym.Workout;
 public class Concept2Client {
 
     private static final String BASE = "https://log.concept2.com";
+    private static final String ACCEPT = "application/vnd.c2logbook.v1+json";
     private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
 
     private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
@@ -42,17 +44,65 @@ public class Concept2Client {
         }
     }
 
-    public static void validate(String token) throws IOException {
+    /**
+     * A failure that will not go away by retrying (invalid result data).
+     */
+    public static class SyncException extends IOException {
+        public SyncException(String message) {
+            super(message);
+        }
+    }
+
+    public static class User {
+        public final long id;
+        public final String username;
+
+        User(long id, String username) {
+            this.id = id;
+            this.username = username;
+        }
+    }
+
+    /**
+     * Verifies the token and returns the authenticated Logbook account.
+     *
+     * <p>Concept2 answers HTTP 404 with {@code "user not found"} when the
+     * request is authenticated but the token does not resolve to an account
+     * (for example a token from a different environment or a token belonging
+     * to a deleted account).</p>
+     */
+    public static User validate(String token) throws IOException {
         Request request = new Request.Builder()
-                .url(BASE + "/api/users/me/results?number=1")
+                .url(BASE + "/api/users/me")
                 .header("Authorization", "Bearer " + token)
-                .header("Accept", "application/vnd.c2logbook.v1+json")
+                .header("Accept", ACCEPT)
+                .header("X-Client-Version", BuildConfig.VERSION_NAME)
                 .build();
 
         try (Response response = CLIENT.newCall(request).execute()) {
             checkAuth(response);
+            if (response.code() == 404) {
+                throw new AuthException("Concept2 accepted the token but could not find the account ("
+                        + errorBody(response) + "). Generate a new token.");
+            }
             if (!response.isSuccessful()) {
-                throw new IOException("Concept2 Logbook returned HTTP " + response.code());
+                throw new IOException("Concept2 Logbook returned HTTP " + response.code()
+                        + ": " + errorBody(response));
+            }
+
+            String body = response.body() != null ? response.body().string() : "";
+            try {
+                JSONObject data = new JSONObject(body).getJSONObject("data");
+                long id = data.optLong("id", 0L);
+                String username = data.optString("username", "");
+                if (id <= 0) {
+                    throw new IOException("Concept2 Logbook did not return a user id");
+                }
+                return new User(id, username);
+            } catch (IOException ex) {
+                throw ex;
+            } catch (Exception ex) {
+                throw new IOException("Cannot read Concept2 Logbook user", ex);
             }
         }
     }
@@ -92,7 +142,7 @@ public class Concept2Client {
         int duration = workout.duration.get();
         int distance = workout.distance.get();
         if (distance <= 0) {
-            throw new IOException("Concept2 Logbook requires a distance");
+            throw new SyncException("Concept2 Logbook requires a distance");
         }
 
         int averageStrokeRate = strokeRateCount > 0
@@ -103,7 +153,7 @@ public class Concept2Client {
         try {
             result.put("type", "rower");
             result.put("date", endDate(workout));
-            result.put("timezone", TimeZone.getDefault().getID());
+            result.put("timezone", timezone());
             result.put("distance", distance);
             result.put("time", Math.max(1, duration * 10));
             result.put("weight_class", "H");
@@ -128,14 +178,18 @@ public class Concept2Client {
                 result.put("heart_rate", hr);
             }
         } catch (Exception ex) {
-            throw new IOException("Cannot build Concept2 Logbook result", ex);
+            throw new SyncException("Cannot build Concept2 Logbook result: " + ex.getMessage());
         }
+
+        long userId = userId(context, token);
+        String user = userId > 0 ? Long.toString(userId) : "me";
 
         RequestBody body = RequestBody.create(result.toString(), JSON);
         Request request = new Request.Builder()
-                .url(BASE + "/api/users/me/results")
+                .url(BASE + "/api/users/" + user + "/results")
                 .header("Authorization", "Bearer " + token)
-                .header("Accept", "application/vnd.c2logbook.v1+json")
+                .header("Accept", ACCEPT)
+                .header("X-Client-Version", BuildConfig.VERSION_NAME)
                 .post(body)
                 .build();
 
@@ -144,15 +198,88 @@ public class Concept2Client {
             if (response.code() == 409) {
                 return; // duplicate result, already in the logbook
             }
+            String error = response.isSuccessful() ? "" : errorBody(response);
+            if (response.code() == 404 && isUserNotFound(error)) {
+                // The account lookup failed although the token was accepted.
+                // Try the "me" shorthand as a last resort, it works for most
+                // tokens even when the numeric id route does not.
+                if (!"me".equals(user) && post(token, result, "me")) {
+                    return;
+                }
+                throw new AuthException("Concept2 could not find the logbook account for this token"
+                        + " (" + error + "). Generate a new token in Edit Profile → Applications.");
+            }
+            if (response.code() == 422) {
+                throw new SyncException("Concept2 rejected the workout: " + error);
+            }
             if (!response.isSuccessful()) {
                 throw new IOException("Concept2 Logbook returned HTTP " + response.code()
-                        + ": " + errorBody(response));
+                        + ": " + error);
             }
         }
     }
 
+    private static boolean post(String token, JSONObject result, String user) throws IOException {
+        RequestBody body = RequestBody.create(result.toString(), JSON);
+        Request request = new Request.Builder()
+                .url(BASE + "/api/users/" + user + "/results")
+                .header("Authorization", "Bearer " + token)
+                .header("Accept", ACCEPT)
+                .header("X-Client-Version", BuildConfig.VERSION_NAME)
+                .post(body)
+                .build();
+
+        try (Response response = CLIENT.newCall(request).execute()) {
+            checkAuth(response);
+            if (response.code() == 409) {
+                return true;
+            }
+            return response.isSuccessful();
+        }
+    }
+
+    private static long userId(android.content.Context context, String token) {
+        long id = SyncManager.getConcept2UserId(context);
+        if (id > 0) {
+            return id;
+        }
+        try {
+            User user = validate(token);
+            SyncManager.setConcept2Account(context, user.id, user.username);
+            return user.id;
+        } catch (IOException ex) {
+            return 0;
+        }
+    }
+
+    private static boolean isUserNotFound(String error) {
+        String body = error == null ? "" : error.toLowerCase(Locale.US);
+        return body.contains("user") && body.contains("not found");
+    }
+
+    /**
+     * Concept2 validates the timezone against the tz database; some Android
+     * builds report ids like "GMT+03:00" which are not valid names.
+     */
+    private static String timezone() {
+        String id = TimeZone.getDefault().getID();
+        if ("UTC".equals(id) || "GMT".equals(id) || id.indexOf('/') > 0) {
+            return id;
+        }
+        return "UTC";
+    }
+
     private static String endDate(Workout workout) {
-        long end = workout.start.get() + workout.duration.get() * 1000L;
+        int duration = workout.duration.get();
+        long start = workout.start.get();
+        if (start <= 0) {
+            // no start recorded (e.g. legacy import)
+            start = System.currentTimeMillis() - duration * 1000L;
+        }
+        long end = start + duration * 1000L;
+        // The Logbook rejects results in the future.
+        end = Math.min(end, System.currentTimeMillis());
+
         SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
         format.setTimeZone(TimeZone.getDefault());
         return format.format(new Date(end));

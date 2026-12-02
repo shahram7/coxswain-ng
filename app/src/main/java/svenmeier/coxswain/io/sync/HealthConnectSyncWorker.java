@@ -1,10 +1,14 @@
 package svenmeier.coxswain.io.sync;
 
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.work.WorkerParameters;
 
+import java.util.List;
+
+import svenmeier.coxswain.Coxswain;
 import svenmeier.coxswain.R;
 import svenmeier.coxswain.io.health.HealthConnectBridge;
 
@@ -29,6 +33,11 @@ public class HealthConnectSyncWorker extends BaseSyncWorker {
 
     @Override
     protected void sync(Context context, long workoutId) throws Exception {
-        HealthConnectBridge.writeWorkout(context, workoutId);
+        List<String> rejected = HealthConnectBridge.writeWorkout(context, workoutId);
+        if (!rejected.isEmpty()) {
+            // The exercise session was stored, only optional data was refused.
+            Log.w(Coxswain.TAG, "Health Connect rejected parts of workout " + workoutId
+                    + ": " + rejected);
+        }
     }
 }
