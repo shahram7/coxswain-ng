@@ -24,6 +24,9 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 import svenmeier.coxswain.Coxswain;
 
@@ -39,8 +42,28 @@ public class FileTrace implements ITrace {
         dir.setReadable(true, false);
 
         File file = new File(dir, TRACE_FILE);
+        archive(file);
 
         writer = new BufferedWriter(new FileWriter(file));
+    }
+
+    /**
+     * Keep the previous session's trace instead of truncating it.
+     */
+    private void archive(File file) {
+        if (!file.isFile() || file.length() == 0) {
+            return;
+        }
+
+        String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
+                .format(new Date(file.lastModified()));
+        File backup = new File(file.getParentFile(), "waterrower-" + stamp + ".trace");
+        for (int i = 1; backup.exists(); i++) {
+            backup = new File(file.getParentFile(), "waterrower-" + stamp + "-" + i + ".trace");
+        }
+
+        file.renameTo(backup);
+        // shortcut: old traces are kept indefinitely; trace is a debug feature, add retention if needed.
     }
 
     @Override

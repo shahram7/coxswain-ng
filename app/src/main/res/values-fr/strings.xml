@@ -268,10 +268,22 @@
     <string name="preference_hardware_trace_title">Fichier log</string>
     <string name="preference_hardware_trace_summary">Ecrit les logs de l\'application</string>
 
+    <string name="preference_hardware_trace_share_title">Partager la trace</string>
+    <string name="preference_hardware_trace_share_summary">Enregistrer le dernier fichier trace</string>
+    <string name="preference_hardware_trace_share_missing">Pas encore de trace. Activez Trace, reconnectez le rameur, ramez une minute, puis enregistrez.</string>
+    <string name="preference_hardware_trace_share_finished">Trace enregistrée</string>
+
     <string name="preference_hardware_log_title">Journal</string>
-    <string name="preference_hardware_log_summary">Export journal de l\'application</string>
+    <string name="preference_hardware_log_summary">Démarrer le journal de l\'application</string>
+    <string name="preference_hardware_log_started">Journal démarré. Reproduisez le problème, puis touchez Partager le journal.</string>
     <string name="preference_hardware_log_finished">Journal de l\'application exporté</string>
     <string name="preference_hardware_log_failed">L\'export du journal de l\'application a échoué</string>
+
+    <string name="preference_hardware_log_share_title">Partager le journal</string>
+    <string name="preference_hardware_log_share_summary">Enregistrer le journal de l\'application dans un fichier</string>
+    <string name="preference_hardware_log_share_missing">Pas encore de journal. Touchez d\'abord Journal, reproduisez le problème, puis partagez.</string>
+
+    <string name="preference_export_failed">Échec de l\'export</string>
 
     <string name="preference_devices_title">Equipements</string>
     <string name="preference_devices_summary">Liste des équipements connectés en USB</string>

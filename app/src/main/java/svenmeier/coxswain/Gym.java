@@ -602,6 +602,16 @@ public class Gym {
         return duplicate;
     }
 
+    /**
+     * Completion of the current workout, weighted across all segments.
+     */
+    public float workoutCompletion() {
+        if (program == null || progress == null) {
+            return 0;
+        }
+        return program.completion(progress.segment, progress.completion());
+    }
+
     public class Progress {
 
         public final Segment segment;

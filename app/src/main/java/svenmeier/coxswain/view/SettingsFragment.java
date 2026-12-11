@@ -38,20 +38,23 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 import svenmeier.coxswain.Coxswain;
 import svenmeier.coxswain.Gym;
 import svenmeier.coxswain.R;
-import svenmeier.coxswain.io.Export;
 import svenmeier.coxswain.io.health.HealthConnectBridge;
 import svenmeier.coxswain.io.sync.Concept2Client;
 import svenmeier.coxswain.io.sync.IntervalsClient;
@@ -62,6 +65,12 @@ import svenmeier.coxswain.view.preference.ResultPreference;
 public class SettingsFragment extends PreferenceFragmentCompat {
 
     private static final int REQUEST_IMPORT_DATABASE = 45;
+
+    private static final int REQUEST_EXPORT_FILE = 1001;
+
+    private File exportSource;
+
+    private int exportSuccessMessage;
 
     private Map<ResultPreference, Integer> requestCodes = new HashMap<>();
 
@@ -171,7 +180,16 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         log.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(Preference preference) {
-                exportLog();
+                startLog();
+                return true;
+            }
+        });
+
+        Preference shareLog = findPreference(getString(R.string.preference_hardware_log_share));
+        shareLog.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+            @Override
+            public boolean onPreferenceClick(Preference preference) {
+                shareLog();
                 return true;
             }
         });
@@ -268,7 +286,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     public static final String LOG_FILE = "coxswain.log";
 
-    private void exportLog() {
+    private void startLog() {
         int toast;
 
         try {
@@ -280,30 +298,87 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
             Runtime.getRuntime().exec(new String[]{"logcat", "-f", file.getAbsolutePath()});
 
-            toast = R.string.preference_hardware_log_finished;
+            toast = R.string.preference_hardware_log_started;
         } catch (IOException e) {
-            Log.e(Coxswain.TAG, "expor log failed", e);
+            Log.e(Coxswain.TAG, "start log failed", e);
             toast = R.string.preference_hardware_log_failed;
         }
 
         Toast.makeText(getContext(), toast, Toast.LENGTH_LONG).show();
     }
 
+    private void shareLog() {
+        File file = new File(Coxswain.getExternalFilesDir(getContext()), LOG_FILE);
+
+        exportFile(file, "coxswain-" + timestamp() + ".log",
+                R.string.preference_hardware_log_share_missing,
+                R.string.preference_hardware_log_finished);
+    }
+
     private void shareTrace() {
         File dir = Coxswain.getExternalFilesDir(getContext());
-        File file = new File(dir, FileTrace.TRACE_FILE);
+        File file = latestTrace(dir);
 
-        if (!file.exists() || file.length() == 0) {
-            Toast.makeText(getContext(), R.string.preference_hardware_trace_share_missing, Toast.LENGTH_LONG).show();
+        exportFile(file, "waterrower-" + timestamp() + ".trace",
+                R.string.preference_hardware_trace_share_missing,
+                R.string.preference_hardware_trace_share_finished);
+    }
+
+    /**
+     * Find the newest trace with actual rows; a session that has just started only
+     * contains the version header.
+     */
+    private File latestTrace(File dir) {
+        File latest = null;
+
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File candidate : files) {
+                if (!candidate.isFile()) {
+                    continue;
+                }
+
+                String name = candidate.getName();
+                if (!name.equals(FileTrace.TRACE_FILE)
+                        && !(name.startsWith("waterrower-") && name.endsWith(".trace"))) {
+                    continue;
+                }
+
+                // ignore header-only traces
+                if (candidate.length() <= 64) {
+                    continue;
+                }
+
+                if (latest == null || candidate.lastModified() > latest.lastModified()) {
+                    latest = candidate;
+                }
+            }
+        }
+
+        return latest;
+    }
+
+    private void exportFile(File source, String suggestedName, int missingMessage, int successMessage) {
+        if (source == null || !source.exists() || source.length() == 0) {
+            Toast.makeText(getContext(), missingMessage, Toast.LENGTH_LONG).show();
             return;
         }
 
-        Intent intent = new Intent(Intent.ACTION_SEND);
-        intent.setType("text/plain");
-        Export.setFile(getContext(), file, intent);
-        intent.putExtra(Intent.EXTRA_SUBJECT, file.getName());
+        Log.i(Coxswain.TAG, "export " + source.getAbsolutePath() + " size=" + source.length());
 
-        startActivity(Intent.createChooser(intent, getString(R.string.preference_hardware_trace_share_title)));
+        // shortcut: pending source is kept in memory; process death while the save dialog is open loses it.
+        exportSource = source;
+        exportSuccessMessage = successMessage;
+
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TITLE, suggestedName);
+        startActivityForResult(intent, REQUEST_EXPORT_FILE);
+    }
+
+    private String timestamp() {
+        return new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
     }
 
     private void refreshHealthConnect() {
@@ -814,6 +889,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent intent) {
+        if (requestCode == REQUEST_EXPORT_FILE) {
+            exportResult(resultCode, intent);
+            return;
+        }
+
         if (requestCode == REQUEST_IMPORT_DATABASE) {
             if (resultCode == Activity.RESULT_OK && intent != null && intent.getData() != null) {
                 importOldDatabase(intent.getData());
@@ -831,5 +911,40 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
 
         super.onActivityResult(requestCode, resultCode, intent);
+    }
+
+    private void exportResult(int resultCode, Intent intent) {
+        File source = exportSource;
+        int successMessage = exportSuccessMessage;
+
+        exportSource = null;
+        exportSuccessMessage = 0;
+
+        if (resultCode != Activity.RESULT_OK || intent == null || intent.getData() == null || source == null) {
+            return;
+        }
+
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        try (InputStream in = new FileInputStream(source);
+             OutputStream out = context.getContentResolver().openOutputStream(intent.getData())) {
+            if (out == null) {
+                throw new IOException("no output stream");
+            }
+
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                out.write(buffer, 0, read);
+            }
+
+            Toast.makeText(context, successMessage, Toast.LENGTH_LONG).show();
+        } catch (Exception ex) {
+            Log.e(Coxswain.TAG, "export failed", ex);
+            Toast.makeText(context, R.string.preference_export_failed, Toast.LENGTH_LONG).show();
+        }
     }
 }

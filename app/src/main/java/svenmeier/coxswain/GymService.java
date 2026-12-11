@@ -286,12 +286,12 @@ public class GymService extends Service implements Gym.Listener, Rower.Callback,
             float completion = 0;
             if (gym.progress != null) {
                 text += " - " +  gym.progress.describe();
-                completion = gym.progress.completion();
+                completion = gym.workoutCompletion();
             }
 
             GymService service = GymService.this;
 
-            int progress = (int)(completion * 100);
+            int progress = Math.round(completion * 100);
 
             if (text.equals(this.text) && progress == this.progress) {
                 return;

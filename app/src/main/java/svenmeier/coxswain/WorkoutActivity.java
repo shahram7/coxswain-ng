@@ -38,8 +38,6 @@ import java.util.List;
 import propoid.ui.list.MatchLookup;
 import propoid.util.content.Preference;
 import svenmeier.coxswain.gym.Measurement;
-import svenmeier.coxswain.gym.Program;
-import svenmeier.coxswain.gym.Segment;
 import svenmeier.coxswain.gym.Snapshot;
 import svenmeier.coxswain.gym.Workout;
 import svenmeier.coxswain.view.BindingDialogFragment;
@@ -363,23 +361,13 @@ public class WorkoutActivity extends AbstractActivity implements View.OnSystemUi
 	}
 
 	private void updateLevel() {
-		float value = 0f;
-		float total = 0f;
-		Program program = gym.program;
-		Gym.Progress progress = gym.progress;
-		for (Segment segment : program.segments.get()) {
-			float segmentValue = segment.asDuration();
-
-			if (progress != null && progress.segment == segment) {
-				value = total + progress.completion() * segmentValue;
-			}
-
-			total += segmentValue;
+		int level;
+		if (gym.progress == null) {
+			level = 10000;
+		} else {
+			level = Math.round(gym.workoutCompletion() * 10000);
 		}
-		if (progress == null) {
-			value = total;
-		}
-		progressView.setLevel(Math.round(value * 10000 / total));
+		progressView.setLevel(level);
 	}
 
 	@Override

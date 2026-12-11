@@ -75,6 +75,24 @@ public class Program extends Propoid {
         return duration;
     }
 
+    /**
+     * Completion of this program, weighted by segment duration.
+     */
+    public float completion(Segment current, float currentCompletion) {
+        float value = 0;
+        float total = 0;
+
+        for (Segment segment : segments.get()) {
+            float segmentValue = segment.asDuration();
+            if (segment == current) {
+                value = total + currentCompletion * segmentValue;
+            }
+            total += segmentValue;
+        }
+
+        return total == 0 ? 0 : value / total;
+    }
+
     public void removeSegment(Segment segment) {
         segments.get().remove(segment);
 

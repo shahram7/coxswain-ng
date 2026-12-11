@@ -470,14 +470,23 @@
 
     <string name="preference_hardware_trace_share" translatable="false">preference_hardware_trace_share</string>
     <string name="preference_hardware_trace_share_title">Share trace</string>
-    <string name="preference_hardware_trace_share_summary">Share the last rower trace file</string>
-    <string name="preference_hardware_trace_share_missing">No trace yet. Enable Trace, reconnect the rower, row for a minute, then share.</string>
+    <string name="preference_hardware_trace_share_summary">Save the last rower trace file</string>
+    <string name="preference_hardware_trace_share_missing">No trace yet. Enable Trace, reconnect the rower, row for a minute, then save.</string>
+    <string name="preference_hardware_trace_share_finished">Trace saved</string>
 
     <string name="preference_hardware_log" translatable="false">preference_hardware_log</string>
     <string name="preference_hardware_log_title">Log</string>
-    <string name="preference_hardware_log_summary">Export application log</string>
+    <string name="preference_hardware_log_summary">Start application log</string>
+    <string name="preference_hardware_log_started">Logging started. Reproduce the issue, then tap Share log.</string>
     <string name="preference_hardware_log_finished">Exported application log</string>
     <string name="preference_hardware_log_failed">Export of application log failed</string>
+
+    <string name="preference_hardware_log_share" translatable="false">preference_hardware_log_share</string>
+    <string name="preference_hardware_log_share_title">Share log</string>
+    <string name="preference_hardware_log_share_summary">Save the application log to a file</string>
+    <string name="preference_hardware_log_share_missing">No log yet. Tap Log first, reproduce the issue, then share.</string>
+
+    <string name="preference_export_failed">Export failed</string>
 
     <string name="preference_devices" translatable="false">preference_devices</string>
     <string name="preference_devices_title">Devices</string>

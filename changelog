@@ -1,3 +1,8 @@
+9.3.3
+ - Share trace/log now exports the actual current file through the system save dialog; added Share log
+ - previous trace sessions are archived instead of truncated, and Share trace picks the newest non-empty trace
+ - workout completion progress is weighted across all segments (workout bar and notification)
+
 9.3.2
  - Sync failures now stay visible in Settings → Sync (the exact message from Health Connect / Concept2 Logbook), instead of only in a notification
  - Concept2 Logbook: the connect dialog reports the account and whether Concept2 allows uploading with the token
